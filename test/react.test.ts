@@ -51,6 +51,7 @@ describe("hooks", () => {
     const i = fake();
     let seen: Record<string, unknown> = {};
     let track: ((n: string, a?: Record<string, unknown>) => void) | undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
     function Probe() {
       seen = {
         flag: useFlag("checkout"),
@@ -80,6 +81,7 @@ describe("hooks", () => {
   it("return fallbacks without a provider (server render, first paint)", async () => {
     let flag = "";
     let recs: unknown;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
     function Probe() {
       flag = useFlag("checkout", "off");
       recs = useRecommendations({ candidateIds: ["x"] });
@@ -97,6 +99,7 @@ describe("hooks", () => {
       vi.fn(async () => new Response("{}")),
     );
     let inst: Instance | null = null;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
     function Probe() {
       inst = useBivrotha();
       return null;

@@ -1,0 +1,111 @@
+import type { Instance } from "@bivrotha/sdk";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  BivrothaProvider,
+  useBivrotha,
+  useConsent,
+  useFlag,
+  useProfile,
+  useRecommendations,
+  useTrack,
+} from "../src/index";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function fake() {
+  const subs: Record<string, Set<(v: unknown) => void>> = {
+    flags: new Set(),
+    profile: new Set(),
+    consent: new Set(),
+  };
+  const i = {
+    track: vi.fn(),
+    flag: vi.fn(async (_k: string, o?: { fallback?: string }) => (o ? "b" : "control")),
+    features: vi.fn(async () => ({ "interest.travel": 0.9 })),
+    recommend: vi.fn(async () => [{ id: "x", score: 1 }]),
+    consent: () => ({ analytics: "granted", personalization: "granted" }),
+    on: (e: string, fn: (v: unknown) => void) => {
+      subs[e]?.add(fn);
+      return () => subs[e]?.delete(fn);
+    },
+    emit: (e: string, v: unknown) => {
+      for (const f of subs[e] ?? []) f(v);
+    },
+  };
+  return i;
+}
+
+async function render(el: ReturnType<typeof createElement>) {
+  const div = document.createElement("div");
+  const root = createRoot(div);
+  await act(async () => root.render(el));
+  return { div, root };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("hooks", () => {
+  it("read flags, profile, recommendations and consent from the instance", async () => {
+    const i = fake();
+    let seen: Record<string, unknown> = {};
+    let track: ((n: string, a?: Record<string, unknown>) => void) | undefined;
+    function Probe() {
+      seen = {
+        flag: useFlag("checkout"),
+        profile: useProfile(["interest.*"]),
+        recs: useRecommendations({ candidateIds: ["x", "y"] }),
+        consent: useConsent(),
+        has: !!useBivrotha(),
+      };
+      track = useTrack();
+      return null;
+    }
+    await render(
+      createElement(BivrothaProvider, { instance: i as unknown as Instance }, createElement(Probe)),
+    );
+    expect(seen.flag).toBe("b");
+    expect(seen.profile).toEqual({ "interest.travel": 0.9 });
+    expect(seen.recs).toEqual([{ id: "x", score: 1 }]);
+    expect(seen.consent).toEqual({ analytics: "granted", personalization: "granted" });
+    expect(seen.has).toBe(true);
+
+    await act(async () => i.emit("flags", { checkout: "c" }));
+    expect(seen.flag).toBe("c");
+    track?.("signup", { plan: "pro" });
+    expect(i.track).toHaveBeenCalledWith("signup", { plan: "pro" });
+  });
+
+  it("return fallbacks without a provider (server render, first paint)", async () => {
+    let flag = "";
+    let recs: unknown;
+    function Probe() {
+      flag = useFlag("checkout", "off");
+      recs = useRecommendations({ candidateIds: ["x"] });
+      useTrack()("ignored"); // no-op, must not throw
+      return null;
+    }
+    await render(createElement(Probe));
+    expect(flag).toBe("off");
+    expect(recs).toEqual([]);
+  });
+
+  it("creates and destroys its own instance from options", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    let inst: Instance | null = null;
+    function Probe() {
+      inst = useBivrotha();
+      return null;
+    }
+    const { root } = await render(
+      createElement(
+        BivrothaProvider,
+        { options: { propertyKey: "pk_test", remoteConfig: false } },
+        createElement(Probe),
+      ),
+    );
+    expect(inst).not.toBeNull();
+    await act(async () => root.unmount());
+  });
+});

@@ -1,0 +1,109 @@
+import {
+  type AnyEvents,
+  type ConsentStatus,
+  createInstance,
+  type EventMap,
+  type FeatureMap,
+  type FullOptions,
+  type Instance,
+  type Purpose,
+  type RecItem,
+  type RecommendOpts,
+} from "@bivrotha/sdk";
+import {
+  consentStore,
+  flagStore,
+  profileStore,
+  type Readable,
+  recommendationsStore,
+} from "@bivrotha/sdk/svelte";
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+export type { FullOptions, Instance } from "@bivrotha/sdk";
+
+const Ctx = createContext<Instance | null>(null);
+
+export interface ProviderProps {
+  /** Options for a new instance, created on mount and destroyed on unmount. Re-created when `propertyKey` or `name` changes. */
+  options?: FullOptions;
+  /** Or an instance you created yourself (e.g. a typed `createInstance<MyEvents>()`); the provider never destroys it. */
+  instance?: Instance;
+  children?: ReactNode;
+}
+
+/**
+ * Makes an SDK instance available to the hooks below. Safe in SSR: nothing is created on the
+ * server, and hooks return their fallbacks until the instance exists in the browser.
+ */
+export function BivrothaProvider({ options, instance, children }: ProviderProps) {
+  const [own, setOwn] = useState<Instance | null>(null);
+  const key = options ? `${options.propertyKey}|${options.name ?? ""}` : "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-create only when the identity of the instance changes
+  useEffect(() => {
+    if (instance || !options) return;
+    const i = createInstance(options);
+    setOwn(i);
+    return () => {
+      i.destroy();
+      setOwn(null);
+    };
+  }, [instance, key]);
+  return createElement(Ctx.Provider, { value: instance ?? own }, children);
+}
+
+/** The instance, or null before it exists (server render, first client render). */
+export function useBivrotha<E extends EventMap = AnyEvents>(): Instance<E> | null {
+  return useContext(Ctx) as Instance<E> | null;
+}
+
+function useReadable<T>(make: (i: Instance) => Readable<T>, initial: T, deps: unknown[]): T {
+  const i = useContext(Ctx);
+  const [v, setV] = useState<T>(initial);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: deps are the caller's store arguments
+  const store = useMemo(() => (i ? make(i) : null), [i, ...deps]);
+  useEffect(() => {
+    if (!store) return;
+    return store.subscribe(setV);
+  }, [store]);
+  return v;
+}
+
+/** Flag variant; `fallback` until known and without personalization consent. Live when `pollMs` is set. */
+export const useFlag = (key: string, fallback = "control"): string =>
+  useReadable((i) => flagStore(i, key, fallback), fallback, [key, fallback]);
+
+/** Profile features matching glob patterns (default all); {} without personalization consent. */
+export function useProfile(patterns: string[] = ["*"]): FeatureMap {
+  const k = patterns.join("\u0000");
+  return useReadable<FeatureMap>((i) => profileStore(i, patterns), {}, [k]);
+}
+
+/** Ranked items for this visitor; [] until loaded and without personalization consent. */
+export function useRecommendations(o: RecommendOpts): RecItem[] {
+  const k = JSON.stringify([o.candidateIds, o.limit, o.seenIds]);
+  return useReadable<RecItem[]>((i) => recommendationsStore(i, o), [], [k]);
+}
+
+const UNKNOWN: Record<Purpose, ConsentStatus> = {
+  analytics: "unknown",
+  personalization: "unknown",
+};
+export const useConsent = (): Record<Purpose, ConsentStatus> =>
+  useReadable((i) => consentStore(i), UNKNOWN, []);
+
+/** A stable `track` that is a no-op until the instance exists. */
+export function useTrack<E extends EventMap = AnyEvents>(): Instance<E>["track"] {
+  const i = useContext(Ctx);
+  return useMemo(() => {
+    const t = (name: string, attrs?: Record<string, unknown>) => i?.track(name, attrs ?? {});
+    return t as unknown as Instance<E>["track"];
+  }, [i]);
+}

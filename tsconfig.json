@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [],
+    "lib": ["ES2023", "DOM"],
+    "paths": {
+      "@bivrotha/sdk": ["../js/src/index.ts"],
+      "@bivrotha/sdk/svelte": ["../js/src/svelte/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

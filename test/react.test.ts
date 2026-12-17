@@ -92,7 +92,10 @@ describe("hooks", () => {
   });
 
   it("creates and destroys its own instance from options", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}")),
+    );
     let inst: Instance | null = null;
     function Probe() {
       inst = useBivrotha();

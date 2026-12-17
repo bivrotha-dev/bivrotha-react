@@ -5,4 +5,5 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 ## [0.1.0] - 2026-12-17
 
 ### Added
+
 - React bindings for `@bivrotha/sdk`: `BivrothaProvider`, `useBivrotha`, `useFlag`, `useProfile`, `useRecommendations`, `useConsent`, `useTrack`.

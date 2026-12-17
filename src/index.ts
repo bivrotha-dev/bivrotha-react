@@ -93,8 +93,14 @@ export function useRecommendations(o: RecommendOpts): RecItem[] {
 }
 
 const UNKNOWN: Record<Purpose, ConsentStatus> = {
+  advertising: "unknown",
   analytics: "unknown",
+  clean_room: "unknown",
+  measurement: "unknown",
   personalization: "unknown",
+  recommendations: "unknown",
+  research: "unknown",
+  security: "unknown",
 };
 export const useConsent = (): Record<Purpose, ConsentStatus> =>
   useReadable((i) => consentStore(i), UNKNOWN, []);

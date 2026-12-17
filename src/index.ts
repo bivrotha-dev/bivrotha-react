@@ -107,3 +107,18 @@ export function useTrack<E extends EventMap = AnyEvents>(): Instance<E>["track"]
     return t as unknown as Instance<E>["track"];
   }, [i]);
 }
+
+/**
+ * Tracks `page_view` each time `path` changes (and once for the first path). For routers whose
+ * navigations the SDK cannot see through history.pushState; turn off `autocapture.pageView` then,
+ * or each navigation counts twice. Pass the router's current path, e.g. `useRouter().asPath`.
+ */
+export function usePageView(path: string | null | undefined, attrs?: Record<string, unknown>) {
+  const i = useContext(Ctx);
+  const extra = JSON.stringify(attrs ?? {});
+  useEffect(() => {
+    if (!i || !path) return;
+    const title = typeof document === "undefined" ? undefined : document.title;
+    i.track("page_view", { path: path.split(/[?#]/)[0], title, ...JSON.parse(extra) });
+  }, [i, path, extra]);
+}

@@ -7,6 +7,7 @@ import {
   useBivrotha,
   useConsent,
   useFlag,
+  usePageView,
   useProfile,
   useRecommendations,
   useTrack,
@@ -113,5 +114,25 @@ describe("hooks", () => {
     );
     expect(inst).not.toBeNull();
     await act(async () => root.unmount());
+  });
+  it("usePageView tracks once per path change, without the query string", async () => {
+    const i = fake();
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe takes the path as a prop
+    function Probe({ path }: { path: string }) {
+      usePageView(path);
+      return null;
+    }
+    const el = (path: string) =>
+      createElement(
+        BivrothaProvider,
+        { instance: i as unknown as Instance },
+        createElement(Probe, { path }),
+      );
+    const { root } = await render(el("/a?x=1"));
+    await act(async () => root.render(el("/a?x=1")));
+    await act(async () => root.render(el("/b#top")));
+    const paths = i.track.mock.calls.map((c) => (c[1] as { path: string }).path);
+    expect(paths).toEqual(["/a", "/b"]);
+    expect(i.track.mock.calls[0]?.[0]).toBe("page_view");
   });
 });

@@ -15,7 +15,7 @@ import {
   useTrack,
 } from "@bivrotha/react";
 
-<BivrothaProvider options={{ propertyKey: "pk_…", consent: "cookiemon", pollMs: 60000 }}>
+<BivrothaProvider options={{ propertyKey: "pk_…", consent: "MyCmp", pollMs: 60000 }}>
   <App />
 </BivrothaProvider>;
 

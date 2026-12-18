@@ -28,15 +28,16 @@ function Checkout() {
 }
 ```
 
-| Export                     | Returns                                                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `BivrothaProvider`         | `options` (creates and destroys an instance) or `instance` (yours, e.g. typed `createInstance<MyEvents>()`) |
-| `useBivrotha()`            | the instance, or null before it exists                                                                      |
-| `useFlag(key, fallback?)`  | variant string; updates live with `pollMs`                                                                  |
-| `useProfile(patterns?)`    | profile features matching globs                                                                             |
-| `useRecommendations(opts)` | ranked `{ id, score }[]`                                                                                    |
-| `useConsent()`             | `{ analytics, personalization }` status                                                                     |
-| `useTrack()`               | stable `track`                                                                                              |
+| Export                     | Returns                                                                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `BivrothaProvider`         | `options` (creates and destroys an instance) or `instance` (yours, e.g. typed `createInstance<MyEvents>()`)                |
+| `useBivrotha()`            | the instance, or null before it exists                                                                                     |
+| `useFlag(key, fallback?)`  | variant string; updates live with `pollMs`                                                                                 |
+| `useProfile(patterns?)`    | profile features matching globs                                                                                            |
+| `useRecommendations(opts)` | ranked `{ id, score }[]`                                                                                                   |
+| `useLookalike(ctx, opts)`  | lookalike answer for the current anonymous visitor (docs/lookalikes.md), null until loaded; `accountId` needs a server key |
+| `useConsent()`             | `{ analytics, personalization }` status                                                                                    |
+| `useTrack()`               | stable `track`                                                                                                             |
 
 SSR safe: nothing is created on the server and hooks return their fallbacks until mounted.
 Next.js: use `@bivrotha/next`. Full reference: `@bivrotha/sdk` `docs/frameworks.md`.

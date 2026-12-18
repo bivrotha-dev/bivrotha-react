@@ -6,6 +6,8 @@ import {
   type FeatureMap,
   type FullOptions,
   type Instance,
+  type LookalikeContext,
+  type LookalikeOpts,
   type Purpose,
   type RecItem,
   type RecommendOpts,
@@ -13,6 +15,7 @@ import {
 import {
   consentStore,
   flagStore,
+  lookalikeStore,
   profileStore,
   type Readable,
   recommendationsStore,
@@ -90,6 +93,20 @@ export function useProfile(patterns: string[] = ["*"]): FeatureMap {
 export function useRecommendations(o: RecommendOpts): RecItem[] {
   const k = JSON.stringify([o.candidateIds, o.limit, o.seenIds]);
   return useReadable<RecItem[]>((i) => recommendationsStore(i, o), [], [k]);
+}
+
+/**
+ * Lookalike answer for this anonymous visitor (status, support, conversion, ...); null until loaded.
+ * Browser keys may name only the current anonymous visitor; known users need a server key.
+ */
+export function useLookalike(
+  context?: LookalikeContext,
+  o?: LookalikeOpts,
+): Record<string, unknown> | null {
+  const k = JSON.stringify([context, o]);
+  return useReadable<Record<string, unknown> | null>((i) => lookalikeStore(i, context, o), null, [
+    k,
+  ]);
 }
 
 const UNKNOWN: Record<Purpose, ConsentStatus> = {

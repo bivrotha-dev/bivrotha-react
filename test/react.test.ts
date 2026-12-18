@@ -7,6 +7,7 @@ import {
   useBivrotha,
   useConsent,
   useFlag,
+  useLookalike,
   usePageView,
   useProfile,
   useRecommendations,
@@ -26,6 +27,7 @@ function fake() {
     flag: vi.fn(async (_k: string, o?: { fallback?: string }) => (o ? "b" : "control")),
     features: vi.fn(async () => ({ "interest.travel": 0.9 })),
     recommend: vi.fn(async () => [{ id: "x", score: 1 }]),
+    lookalike: vi.fn(async () => ({ status: "ok", support: 64 })),
     consent: () => ({ analytics: "granted", personalization: "granted" }),
     on: (e: string, fn: (v: unknown) => void) => {
       subs[e]?.add(fn);
@@ -58,6 +60,7 @@ describe("hooks", () => {
         flag: useFlag("checkout"),
         profile: useProfile(["interest.*"]),
         recs: useRecommendations({ candidateIds: ["x", "y"] }),
+        lookalike: useLookalike({ localHour: 9 }, { scope: "site" }),
         consent: useConsent(),
         has: !!useBivrotha(),
       };
@@ -70,6 +73,8 @@ describe("hooks", () => {
     expect(seen.flag).toBe("b");
     expect(seen.profile).toEqual({ "interest.travel": 0.9 });
     expect(seen.recs).toEqual([{ id: "x", score: 1 }]);
+    expect(seen.lookalike).toEqual({ status: "ok", support: 64 });
+    expect(i.lookalike).toHaveBeenCalledWith({ localHour: 9 }, { scope: "site" });
     expect(seen.consent).toEqual({ analytics: "granted", personalization: "granted" });
     expect(seen.has).toBe(true);
 

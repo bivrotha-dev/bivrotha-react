@@ -3,8 +3,10 @@
 React bindings for the Bivrotha browser SDK (`@bivrotha/sdk`).
 
 ```
-npm install @bivrotha/react @bivrotha/sdk
+npm install @bivrotha/sdk @bivrotha/react
 ```
+
+`@bivrotha/sdk` is a peer dependency: install it next to this package and keep one copy (`npm ls @bivrotha/sdk`). Formats: ESM only; source maps ship with the package. Jest needs `transformIgnorePatterns` (or `--experimental-vm-modules`) for an ESM-only package; Vitest needs nothing.
 
 ```tsx
 import {

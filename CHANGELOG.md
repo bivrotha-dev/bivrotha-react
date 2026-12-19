@@ -11,6 +11,20 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
   error with no type parameter. `useFlag` checks its key against `Register["flags"]`
   (`bivrotha generate flags`). Without the files nothing changes.
 
+### Changed
+
+- Breaking install: `@bivrotha/sdk` is now a peer dependency (`>=0.4.0 <1`), no longer a dependency, so your app and
+  `@bivrotha/react` resolve one copy of the SDK (two copies keep separate queues and consent state; the SDK
+  now throws `two copies of @bivrotha/sdk are loaded` when it finds a second one). Install
+  it next to the binding: `npm i @bivrotha/sdk @bivrotha/react`.
+- Source maps (with sources) ship in the package.
+- `@bivrotha/sdk` is marked optional in `peerDependenciesMeta`, so React Native apps that import only
+  the client entry are not asked to install it.
+
+### Migration
+
+- Add `@bivrotha/sdk` to your own dependencies if it is not there yet; with pnpm, `pnpm why @bivrotha/sdk` must show one version (`pnpm.overrides` forces it).
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

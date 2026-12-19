@@ -6,6 +6,17 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Result hooks with a loading and error state (DX-32): `useFlagResult`, `useFlagValueResult<T>`,
+  `useProfileResult`, `useRecommendationsResult`, `useMessages` (with `markRead`) and
+  `usePreferences` (with `set`, `clear`, `notInterested`, `hideBrand`) return
+  `{ data, status: "idle" | "loading" | "ready" | "error", error? }`; `useFlagValue<T>` returns the
+  typed value. Each takes `{ suspense: true }` to throw the pending read to `<Suspense>` and an error
+  to the error boundary. Without personalization a flag result is `ready` with the fallback and
+  sends no request.
+- `bootstrap` (DX-25): `useFlag` shows the variant the server decided on its first render, on the
+  server and in the browser; it starts from `flagSync` once the instance exists. Existing hooks keep
+  their return types.
+
 - `useTrack()` and `useBivrotha()` are typed by `Register` of `@bivrotha/sdk`: with the file
   `bivrotha generate --live --format ts-augment` writes, a wrong event name or field is a compile
   error with no type parameter. `useFlag` checks its key against `Register["flags"]`

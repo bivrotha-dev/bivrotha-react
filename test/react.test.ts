@@ -1,5 +1,5 @@
 import type { Instance } from "@bivrotha/sdk";
-import { act, createElement } from "react";
+import { act, createElement, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,11 +7,18 @@ import {
   useBivrotha,
   useConsent,
   useFlag,
+  useFlagResult,
+  useFlagValue,
+  useFlagValueResult,
   useLookalike,
   useLookalikeScore,
+  useMessages,
   usePageView,
+  usePreferences,
   useProfile,
+  useProfileResult,
   useRecommendations,
+  useRecommendationsResult,
   useTrack,
 } from "../src/index";
 
@@ -144,5 +151,218 @@ describe("hooks", () => {
     const paths = i.track.mock.calls.map((c) => (c[1] as { path: string }).path);
     expect(paths).toEqual(["/a", "/b"]);
     expect(i.track.mock.calls[0]?.[0]).toBe("page_view");
+  });
+});
+
+type Msg = { id: string; title: string };
+
+function fakeResults(personalization = "granted") {
+  const base = fake();
+  let unread: Msg[] = [
+    { id: "m1", title: "one" },
+    { id: "m2", title: "two" },
+  ];
+  const i = {
+    ...base,
+    consent: () => ({ analytics: "granted", personalization }),
+    flagSync: vi.fn((_k: string, o?: { fallback?: string }) => o?.fallback ?? "control"),
+    flagValue: vi.fn(async () => ({ steps: 5 })),
+    messages: {
+      list: vi.fn(async () => unread),
+      markRead: vi.fn(async (ids: string[]) => {
+        unread = unread.filter((m) => !ids.includes(m.id));
+        return ids.length;
+      }),
+    },
+    preferences: {
+      get: vi.fn(async () => ({ size: "M" })),
+      set: vi.fn(async () => null),
+      clear: vi.fn(async () => ({})),
+      notInterested: vi.fn(async () => null),
+      hideBrand: vi.fn(async () => null),
+    },
+  };
+  return i;
+}
+
+const provide = (i: unknown, child: ReturnType<typeof createElement>) =>
+  createElement(BivrothaProvider, { instance: i as Instance }, child);
+
+describe("result hooks (DX-32)", () => {
+  it("useFlagValueResult goes idle, loading, ready with a typed JSON value; useFlagValue is the data", async () => {
+    const i = fakeResults();
+    const seen: string[] = [];
+    let plain: unknown;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      const r = useFlagValueResult("checkout_cfg", { steps: 3 });
+      seen.push(r.status);
+      plain = useFlagValue("checkout_cfg", { steps: 3 });
+      return createElement("span", null, JSON.stringify(r.data));
+    }
+    // without a provider: idle with the fallback
+    const bare = await render(createElement(Probe));
+    expect(seen).toEqual(["idle"]);
+    expect(bare.div.textContent).toBe('{"steps":3}');
+    seen.length = 0;
+    const { div } = await render(provide(i, createElement(Probe)));
+    expect(seen[0]).toBe("idle");
+    expect(seen).toContain("loading");
+    expect(seen.at(-1)).toBe("ready");
+    expect(div.textContent).toBe('{"steps":5}');
+    expect(plain).toEqual({ steps: 5 });
+    expect(i.flagValue).toHaveBeenCalled();
+  });
+
+  it("a rejected flagValue gives status error and keeps the fallback", async () => {
+    const i = fakeResults();
+    i.flagValue.mockRejectedValue(new Error("boom"));
+    let r: ReturnType<typeof useFlagValueResult<number>> | undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      r = useFlagValueResult("n", 7);
+      return null;
+    }
+    await render(provide(i, createElement(Probe)));
+    expect(r?.status).toBe("error");
+    expect((r?.error as Error).message).toBe("boom");
+    expect(r?.data).toBe(7);
+  });
+
+  it("without personalization the fallback is ready and no request is made", async () => {
+    const i = fakeResults("denied");
+    let r: ReturnType<typeof useFlagResult> | undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      r = useFlagResult("hero", "control");
+      return null;
+    }
+    await render(provide(i, createElement(Probe)));
+    expect(r).toMatchObject({ data: "control", status: "ready" });
+    expect(i.flag).not.toHaveBeenCalled();
+  });
+
+  it("useProfileResult and useRecommendationsResult share the result form", async () => {
+    const i = fakeResults();
+    let p: unknown;
+    let rec: unknown;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      p = useProfileResult(["affinity:*"]);
+      rec = useRecommendationsResult({ candidateIds: ["x"] });
+      return null;
+    }
+    await render(provide(i, createElement(Probe)));
+    expect(p).toMatchObject({ status: "ready", data: { "affinity:commerce.travel": 0.9 } });
+    expect(rec).toMatchObject({ status: "ready", data: [{ id: "x", score: 1 }] });
+  });
+
+  it("useMessages().markRead writes then refreshes the list", async () => {
+    const i = fakeResults();
+    let m: ReturnType<typeof useMessages> | undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      m = useMessages({ limit: 10 });
+      return null;
+    }
+    await render(provide(i, createElement(Probe)));
+    expect(m?.data.map((x) => x.id)).toEqual(["m1", "m2"]);
+    await act(async () => m?.markRead(["m1"]));
+    expect(i.messages.markRead).toHaveBeenCalledWith(["m1"]);
+    expect(m?.data.map((x) => x.id)).toEqual(["m2"]);
+    expect(i.messages.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("usePreferences reads, and a write reads again", async () => {
+    const i = fakeResults();
+    let p: ReturnType<typeof usePreferences> | undefined;
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      p = usePreferences();
+      return null;
+    }
+    await render(provide(i, createElement(Probe)));
+    expect(p?.data).toEqual({ size: "M" });
+    await act(async () => p?.set({ size: "L" }));
+    expect(i.preferences.set).toHaveBeenCalledWith({ size: "L" });
+    expect(i.preferences.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("suspense mode suspends, then renders the data", async () => {
+    const i = fakeResults();
+    let release: (v: unknown) => void = () => {};
+    i.flagValue.mockImplementation(() => new Promise((r) => (release = r)) as never);
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      const r = useFlagValueResult("cfg", { steps: 3 }, { suspense: true });
+      return createElement("span", null, `${r.status}:${JSON.stringify(r.data)}`);
+    }
+    const { div } = await render(
+      provide(i, createElement(Suspense, { fallback: "wait" }, createElement(Probe))),
+    );
+    expect(div.textContent).toBe("wait");
+    await act(async () => release({ steps: 9 }));
+    expect(div.textContent).toBe('ready:{"steps":9}');
+    expect(i.flagValue).toHaveBeenCalledTimes(1);
+  });
+
+  it("suspense mode throws the error to an error boundary", async () => {
+    const i = fakeResults();
+    i.flagValue.mockRejectedValue(new Error("nope"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      useFlagValueResult("cfg", 1, { suspense: true });
+      return createElement("span", null, "ok");
+    }
+    class Boundary extends (await import("react")).Component<
+      { children?: unknown },
+      { e?: Error }
+    > {
+      state: { e?: Error } = {};
+      static getDerivedStateFromError(e: Error) {
+        return { e };
+      }
+      render() {
+        return this.state.e
+          ? createElement("span", null, `caught:${this.state.e.message}`)
+          : (this.props.children as never);
+      }
+    }
+    const { div } = await render(
+      provide(
+        i,
+        createElement(
+          Boundary,
+          null,
+          createElement(Suspense, { fallback: "wait" }, createElement(Probe)),
+        ),
+      ),
+    );
+    expect(div.textContent).toBe("caught:nope");
+  });
+
+  it("useFlag shows the bootstrapped variant on the first render, before any instance exists", async () => {
+    const seen: string[] = [];
+    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
+    function Probe() {
+      const v = useFlag("hero", "control");
+      seen.push(v);
+      return null;
+    }
+    await render(
+      createElement(
+        BivrothaProvider,
+        {
+          options: {
+            propertyKey: "pk_test",
+            remoteConfig: false,
+            bootstrap: { flags: { flags: [], variants: { hero: "b" } } },
+          },
+        },
+        createElement(Probe),
+      ),
+    );
+    expect(seen[0]).toBe("b");
   });
 });

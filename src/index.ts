@@ -58,7 +58,10 @@ const Ctx = createContext<Instance | null>(null);
 const Boot = createContext<Record<string, string> | undefined>(undefined);
 
 const bootVariants = (o?: FullOptions): Record<string, string> | undefined => {
-  const f = o?.bootstrap?.flags;
+  // Fail closed like the instance: without a consent option the visitor's choice is unknown, so the
+  // first render shows fallbacks. Call `serverBootstrap` with `personalization: true` only for consenting visitors.
+  if (o?.consent === undefined) return undefined;
+  const f = o.bootstrap?.flags;
   if (!f || Array.isArray(f)) return undefined;
   return Array.isArray((f as { flags?: unknown }).flags)
     ? (f as { variants?: Record<string, string> }).variants

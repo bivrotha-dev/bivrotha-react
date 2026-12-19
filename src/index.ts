@@ -1,9 +1,9 @@
 import {
-  type AnyEvents,
   type ConsentStatus,
   createInstance,
   type EventMap,
   type FeatureMap,
+  type FlagKey,
   type FullOptions,
   type Instance,
   type LookalikeContext,
@@ -11,6 +11,7 @@ import {
   type Purpose,
   type RecItem,
   type RecommendOpts,
+  type RegisteredEvents,
 } from "@bivrotha/sdk";
 import {
   consentStore,
@@ -39,7 +40,7 @@ const Ctx = createContext<Instance | null>(null);
 export interface ProviderProps {
   /** Options for a new instance, created on mount and destroyed on unmount. Re-created when `propertyKey` or `name` changes. */
   options?: FullOptions;
-  /** Or an instance you created yourself (e.g. a typed `createInstance<MyEvents>()`); the provider never destroys it. */
+  /** Or an instance you created yourself; the provider never destroys it. */
   instance?: Instance;
   children?: ReactNode;
 }
@@ -65,7 +66,7 @@ export function BivrothaProvider({ options, instance, children }: ProviderProps)
 }
 
 /** The instance, or null before it exists (server render, first client render). */
-export function useBivrotha<E extends EventMap = AnyEvents>(): Instance<E> | null {
+export function useBivrotha<E extends EventMap = RegisteredEvents>(): Instance<E> | null {
   return useContext(Ctx) as Instance<E> | null;
 }
 
@@ -81,8 +82,11 @@ function useReadable<T>(make: (i: Instance) => Readable<T>, initial: T, deps: un
   return v;
 }
 
-/** Flag variant; `fallback` until known and without personalization consent. Live when `pollMs` is set. */
-export const useFlag = (key: string, fallback = "control"): string =>
+/**
+ * Flag variant; `fallback` until known and without personalization consent. Live when `pollMs` is
+ * set. The key is checked against `Register["flags"]` when the app declares it.
+ */
+export const useFlag = (key: FlagKey, fallback = "control"): string =>
   useReadable((i) => flagStore(i, key, fallback), fallback, [key, fallback]);
 
 /** Profile features matching glob patterns (default all); {} without personalization consent. */
@@ -135,8 +139,11 @@ const UNKNOWN: Record<Purpose, ConsentStatus> = {
 export const useConsent = (): Record<Purpose, ConsentStatus> =>
   useReadable((i) => consentStore(i), UNKNOWN, []);
 
-/** A stable `track` that is a no-op until the instance exists. */
-export function useTrack<E extends EventMap = AnyEvents>(): Instance<E>["track"] {
+/**
+ * A stable `track` that is a no-op until the instance exists. Typed by the event map the app
+ * declared in `Register` of `@bivrotha/sdk`, so no type parameter is needed.
+ */
+export function useTrack<E extends EventMap = RegisteredEvents>(): Instance<E>["track"] {
   const i = useContext(Ctx);
   return useMemo(() => {
     const t = (name: string, attrs?: Record<string, unknown>) => i?.track(name, attrs ?? {});

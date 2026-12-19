@@ -4,6 +4,13 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- `useTrack()` and `useBivrotha()` are typed by `Register` of `@bivrotha/sdk`: with the file
+  `bivrotha generate --live --format ts-augment` writes, a wrong event name or field is a compile
+  error with no type parameter. `useFlag` checks its key against `Register["flags"]`
+  (`bivrotha generate flags`). Without the files nothing changes.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

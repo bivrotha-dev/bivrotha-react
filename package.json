@@ -1,6 +1,6 @@
 {
   "name": "@bivrotha/react",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "React bindings for the Bivrotha browser SDK: provider, flags, profile and recommendations hooks",
   "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-react.git" },
   "license": "Apache-2.0",

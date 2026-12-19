@@ -89,3 +89,5 @@ Render under a provider with no `options` and no `instance`: every hook returns 
 [frameworks](https://github.com/bivrotha-dev/bivrotha-js/blob/main/docs/frameworks.md) ·
 [SDK matrix](https://bivrotha.com/docs/sdks) ·
 [known issues](https://bivrotha.com/docs/known-issues) · [CHANGELOG.md](CHANGELOG.md)
+
+Found a problem with this package or its docs? [Open an issue](https://github.com/bivrotha-dev/bivrotha-react/issues/new?template=sdk.yml).

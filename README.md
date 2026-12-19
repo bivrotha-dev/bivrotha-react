@@ -32,7 +32,7 @@ function Checkout() {
 
 | Export                          | Returns                                                                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `BivrothaProvider`              | `options` (creates and destroys an instance) or `instance` (one you created; the provider never destroys it)               |
+| `BivrothaProvider`              | `options` (creates and destroys an instance) or `instance` (one you created; the provider never destroys it)                  |
 | `useBivrotha()`                 | the instance, or null before it exists                                                                                        |
 | `useFlag(key, fallback?)`       | variant string; updates live with `pollMs`                                                                                    |
 | `useProfile(patterns?)`         | profile features matching globs                                                                                               |

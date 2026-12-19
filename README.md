@@ -35,7 +35,8 @@ function Checkout() {
 | `useFlag(key, fallback?)`  | variant string; updates live with `pollMs`                                                                                 |
 | `useProfile(patterns?)`    | profile features matching globs                                                                                            |
 | `useRecommendations(opts)` | ranked `{ id, score }[]`                                                                                                   |
-| `useLookalike(ctx, opts)`  | lookalike answer for the current anonymous visitor (docs/lookalikes.md), null until loaded; `accountId` needs a server key |
+| `useLookalike(ctx, opts)`  | lookalike answer for the current anonymous visitor (docs/lookalikes.md), null until loaded; `accountId` needs a visitor token |
+| `useLookalikeScore(seed, opts)` | `{ score, percentile }` against a seed, null until loaded |
 | `useConsent()`             | `{ analytics, personalization }` status                                                                                    |
 | `useTrack()`               | stable `track`                                                                                                             |
 

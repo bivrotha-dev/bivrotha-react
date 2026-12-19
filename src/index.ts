@@ -15,6 +15,7 @@ import {
 import {
   consentStore,
   flagStore,
+  lookalikeScoreStore,
   lookalikeStore,
   profileStore,
   type Readable,
@@ -30,7 +31,8 @@ import {
   useState,
 } from "react";
 
-export type { FullOptions, Instance } from "@bivrotha/sdk";
+export type { FullOptions, Instance, RecItems, RemovedItem } from "@bivrotha/sdk";
+export { BivrothaError } from "@bivrotha/sdk";
 
 const Ctx = createContext<Instance | null>(null);
 
@@ -105,6 +107,17 @@ export function useLookalike(
 ): Record<string, unknown> | null {
   const k = JSON.stringify([context, o]);
   return useReadable<Record<string, unknown> | null>((i) => lookalikeStore(i, context, o), null, [
+    k,
+  ]);
+}
+
+/** Similarity of this visitor to a seed (`{ score, percentile }`); null until loaded. */
+export function useLookalikeScore(
+  seed: string,
+  o?: Parameters<Instance["lookalikeScore"]>[1],
+): Record<string, unknown> | null {
+  const k = JSON.stringify([seed, o]);
+  return useReadable<Record<string, unknown> | null>((i) => lookalikeScoreStore(i, seed, o), null, [
     k,
   ]);
 }

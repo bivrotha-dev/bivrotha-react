@@ -4,10 +4,14 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
 ### Added
 
-- `useLookalike(context, options)`: the lookalike answer for the current anonymous visitor, null
-  until loaded. Known users (`accountId`) need a server key and are refused in the browser.
+- `useLookalike(context, options)` and `useLookalikeScore(seed, options)`: the lookalike answer /
+  seed score for the current visitor, null until loaded. A known user (`accountId`) needs the
+  visitor token; without it the edge answers 403 `server_only`.
+- Re-exports `BivrothaError` and the `RecItems` / `RemovedItem` types.
 
 ## [0.3.0] - 2026-12-18
 

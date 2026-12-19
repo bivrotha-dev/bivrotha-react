@@ -8,6 +8,7 @@ import {
   useConsent,
   useFlag,
   useLookalike,
+  useLookalikeScore,
   usePageView,
   useProfile,
   useRecommendations,
@@ -28,6 +29,7 @@ function fake() {
     features: vi.fn(async () => ({ "interest.travel": 0.9 })),
     recommend: vi.fn(async () => [{ id: "x", score: 1 }]),
     lookalike: vi.fn(async () => ({ status: "ok", support: 64 })),
+    lookalikeScore: vi.fn(async () => ({ score: 0.8, percentile: 90 })),
     consent: () => ({ analytics: "granted", personalization: "granted" }),
     on: (e: string, fn: (v: unknown) => void) => {
       subs[e]?.add(fn);
@@ -61,6 +63,7 @@ describe("hooks", () => {
         profile: useProfile(["interest.*"]),
         recs: useRecommendations({ candidateIds: ["x", "y"] }),
         lookalike: useLookalike({ localHour: 9 }, { scope: "site" }),
+        score: useLookalikeScore("best_customers"),
         consent: useConsent(),
         has: !!useBivrotha(),
       };
@@ -75,6 +78,8 @@ describe("hooks", () => {
     expect(seen.recs).toEqual([{ id: "x", score: 1 }]);
     expect(seen.lookalike).toEqual({ status: "ok", support: 64 });
     expect(i.lookalike).toHaveBeenCalledWith({ localHour: 9 }, { scope: "site" });
+    expect(seen.score).toEqual({ score: 0.8, percentile: 90 });
+    expect(i.lookalikeScore).toHaveBeenCalledWith("best_customers", undefined);
     expect(seen.consent).toEqual({ analytics: "granted", personalization: "granted" });
     expect(seen.has).toBe(true);
 

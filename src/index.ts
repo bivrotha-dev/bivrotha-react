@@ -8,6 +8,8 @@ import {
   type Instance,
   type LookalikeContext,
   type LookalikeOpts,
+  type LookalikeResponse,
+  type LookalikeScoreResponse,
   type Purpose,
   type RecItem,
   type RecommendOpts,
@@ -108,22 +110,22 @@ export function useRecommendations(o: RecommendOpts): RecItem[] {
 export function useLookalike(
   context?: LookalikeContext,
   o?: LookalikeOpts,
-): Record<string, unknown> | null {
+): LookalikeResponse | null {
   const k = JSON.stringify([context, o]);
-  return useReadable<Record<string, unknown> | null>((i) => lookalikeStore(i, context, o), null, [
-    k,
-  ]);
+  return useReadable<LookalikeResponse | null>((i) => lookalikeStore(i, context, o), null, [k]);
 }
 
-/** Similarity of this visitor to a seed (`{ score, percentile }`); null until loaded. */
+/** Similarity of this visitor to a seed (`{ status, score, percentile }`); null until loaded. */
 export function useLookalikeScore(
   seed: string,
   o?: Parameters<Instance["lookalikeScore"]>[1],
-): Record<string, unknown> | null {
+): LookalikeScoreResponse | null {
   const k = JSON.stringify([seed, o]);
-  return useReadable<Record<string, unknown> | null>((i) => lookalikeScoreStore(i, seed, o), null, [
-    k,
-  ]);
+  return useReadable<LookalikeScoreResponse | null>(
+    (i) => lookalikeScoreStore(i, seed, o),
+    null,
+    [k],
+  );
 }
 
 const UNKNOWN: Record<Purpose, ConsentStatus> = {

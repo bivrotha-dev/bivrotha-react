@@ -26,7 +26,7 @@ function fake() {
   const i = {
     track: vi.fn(),
     flag: vi.fn(async (_k: string, o?: { fallback?: string }) => (o ? "b" : "control")),
-    features: vi.fn(async () => ({ "interest.travel": 0.9 })),
+    features: vi.fn(async () => ({ "affinity:commerce.travel": 0.9 })),
     recommend: vi.fn(async () => [{ id: "x", score: 1 }]),
     lookalike: vi.fn(async () => ({ status: "ok", support: 64 })),
     lookalikeScore: vi.fn(async () => ({ score: 0.8, percentile: 90 })),
@@ -60,7 +60,7 @@ describe("hooks", () => {
     function Probe() {
       seen = {
         flag: useFlag("checkout"),
-        profile: useProfile(["interest.*"]),
+        profile: useProfile(["affinity:*"]),
         recs: useRecommendations({ candidateIds: ["x", "y"] }),
         lookalike: useLookalike({ localHour: 9 }, { scope: "site" }),
         score: useLookalikeScore("best_customers"),
@@ -74,7 +74,7 @@ describe("hooks", () => {
       createElement(BivrothaProvider, { instance: i as unknown as Instance }, createElement(Probe)),
     );
     expect(seen.flag).toBe("b");
-    expect(seen.profile).toEqual({ "interest.travel": 0.9 });
+    expect(seen.profile).toEqual({ "affinity:commerce.travel": 0.9 });
     expect(seen.recs).toEqual([{ id: "x", score: 1 }]);
     expect(seen.lookalike).toEqual({ status: "ok", support: 64 });
     expect(i.lookalike).toHaveBeenCalledWith({ localHour: 9 }, { scope: "site" });

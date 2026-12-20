@@ -1,11 +1,12 @@
 // DX-47: the hooks of `@bivrotha/react/client` run on any BivrothaClient: a browser instance and the
 // real React Native client (over a fake fetch and in-memory storage), with no adapter between.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Bivrotha as NativeClient, type Storage } from "@bivrotha/react-native";
 import { createInstance } from "@bivrotha/sdk";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type BivrothaClient,
@@ -76,7 +77,9 @@ const tick = () => act(async () => await new Promise((r) => setTimeout(r, 20)));
 async function mount(client: BivrothaClient, probe: () => null) {
   const div = document.createElement("div");
   const root = createRoot(div);
-  await act(async () => root.render(createElement(BivrothaProvider, { client }, createElement(probe))));
+  await act(async () =>
+    root.render(createElement(BivrothaProvider, { client }, createElement(probe))),
+  );
   return root;
 }
 

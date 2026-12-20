@@ -23,9 +23,9 @@ import {
   messagesStore,
   preferencesStore,
   profileResultStore,
-  recommendationsResultStore,
   type Result,
   type ResultStore,
+  recommendationsResultStore,
 } from "@bivrotha/sdk/svelte";
 import { createElement, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {
@@ -39,11 +39,6 @@ import {
   useRecommendations as useClientRecommendations,
 } from "./client";
 
-// Every hook of the client entry (`@bivrotha/react/client`) is also here, for the web: `useFlag`,
-// `useProfile`, `useRecommendations`, `useConsent`, `ClientContext`. The names declared below take
-// precedence over the ones this re-exports: the provider that creates the instance, the hooks typed
-// by the app's `Register`, and the page-view and result hooks of the browser SDK.
-export * from "./client";
 export type {
   FlagsDocument,
   FullOptions,
@@ -52,8 +47,13 @@ export type {
   RecItems,
   RemovedItem,
 } from "@bivrotha/sdk";
-export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
 export { BivrothaError } from "@bivrotha/sdk";
+export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
+// Every hook of the client entry (`@bivrotha/react/client`) is also here, for the web: `useFlag`,
+// `useProfile`, `useRecommendations`, `useConsent`, `ClientContext`. The names declared below take
+// precedence over the ones this re-exports: the provider that creates the instance, the hooks typed
+// by the app's `Register`, and the page-view and result hooks of the browser SDK.
+export * from "./client";
 
 const bootVariants = (o?: FullOptions): Record<string, string> | undefined => {
   // Fail closed like the instance: without a consent option the visitor's choice is unknown, so the
@@ -303,9 +303,7 @@ export function useRecommendationsResult(
 }
 
 /** In-app messages the visitor has not read, as `{ data, status, error }`, with `markRead` and `refresh`. */
-export function useMessages(
-  o: { limit?: number } & SuspenseOption = {},
-): Result<InAppMessage[]> & {
+export function useMessages(o: { limit?: number } & SuspenseOption = {}): Result<InAppMessage[]> & {
   markRead(ids: string[]): Promise<void>;
   refresh(): Promise<void>;
 } {

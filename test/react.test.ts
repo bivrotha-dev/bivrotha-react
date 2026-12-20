@@ -102,7 +102,9 @@ describe("hooks", () => {
     expect(i.lookalikeScore).toHaveBeenCalledWith("best_customers", undefined);
     // every purpose the instance does not report reads "unknown" (fail closed), so only the two held are granted
     expect(seen.consent).toMatchObject({ analytics: "granted", personalization: "granted" });
-    const held = Object.values(seen.consent as Record<string, string>).filter((s) => s !== "unknown");
+    const held = Object.values(seen.consent as Record<string, string>).filter(
+      (s) => s !== "unknown",
+    );
     expect(held).toHaveLength(2);
     expect(seen.has).toBe(true);
 

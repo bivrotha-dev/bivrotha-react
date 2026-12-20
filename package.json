@@ -30,7 +30,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
-    "test": "vitest run",
+    "test": "pnpm build && vitest run",
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {

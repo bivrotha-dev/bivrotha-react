@@ -4,7 +4,7 @@ import { Bivrotha as NativeClient, type Storage } from "@bivrotha/react-native";
 import { createInstance } from "@bivrotha/sdk";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -167,7 +167,7 @@ describe("the web provider", () => {
 
 describe("the client entry brings no browser SDK", () => {
   const dist = fileURLToPath(new URL("../dist/client.js", import.meta.url));
-  it.skipIf(!existsSync(dist))("dist/client.js has no @bivrotha/sdk string", () => {
+  it("dist/client.js has no @bivrotha/sdk string", () => {
     expect(readFileSync(dist, "utf8")).not.toContain("@bivrotha/sdk");
   });
   it("src/client.ts imports no Bivrotha package", () => {

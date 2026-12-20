@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Bivrotha as NativeClient, type Storage } from "@bivrotha/react-native";
 import { createInstance } from "@bivrotha/sdk";
-import { act, createElement, useState } from "react";
+import { act, createElement, type ReactElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -75,13 +75,34 @@ function browserClient() {
 
 const tick = () => act(async () => await new Promise((r) => setTimeout(r, 20)));
 
-async function mount(client: BivrothaClient, probe: () => null) {
+async function mount(client: BivrothaClient, probe: ReactElement) {
   const div = document.createElement("div");
   const root = createRoot(div);
-  await act(async () =>
-    root.render(createElement(BivrothaProvider, { client }, createElement(probe))),
-  );
+  await act(async () => root.render(createElement(BivrothaProvider, { client }, probe)));
   return root;
+}
+
+// The probes are components of their own: a hook may only be called from a component or a hook.
+function FlagProbe({ seen, fallback }: { seen: string[]; fallback: string }) {
+  seen.push(useFlag("checkout_v2", fallback));
+  return null;
+}
+function RecommendationsProbe({ seen }: { seen: unknown[] }) {
+  seen.push(useRecommendations({ candidateIds: ["l_1", "l_2"] }).map((i) => i.id));
+  return null;
+}
+function ValuesProbe({ seen }: { seen: Record<string, unknown> }) {
+  seen.consent = useConsent();
+  seen.value = useFlagValue("limit", 5);
+  seen.profile = useProfile();
+  return null;
+}
+type SetPath = (p: string | null, s?: string[]) => void;
+function ScreenProbe({ expose }: { expose: (set: SetPath) => void }) {
+  const [at, setAt] = useState<[string | null, string[]?]>([null]);
+  expose((p, s) => setAt([p, s]));
+  useScreenTracking(at[0], at[1], { source: "router" });
+  return null;
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -93,11 +114,7 @@ describe.each([
   it("useFlag moves fallback -> variant after personalization is granted and back after revoke", async () => {
     const { client, asked } = make();
     const seen: string[] = [];
-    function probe() {
-      seen.push(useFlag("checkout_v2", "control"));
-      return null;
-    }
-    const root = await mount(client, probe);
+    const root = await mount(client, createElement(FlagProbe, { seen, fallback: "control" }));
     await tick();
     expect(seen.at(-1)).toBe("control");
     expect(asked("/v1/flags")).toHaveLength(0);
@@ -116,11 +133,7 @@ describe.each([
   it("useRecommendations is [] with no request before consent, then the ranked items", async () => {
     const { client, asked } = make();
     const seen: unknown[] = [];
-    function probe() {
-      seen.push(useRecommendations({ candidateIds: ["l_1", "l_2"] }).map((i) => i.id));
-      return null;
-    }
-    const root = await mount(client, probe);
+    const root = await mount(client, createElement(RecommendationsProbe, { seen }));
     await tick();
     expect(seen.at(-1)).toEqual([]);
     expect(asked("/v1/recommend")).toHaveLength(0);
@@ -134,13 +147,7 @@ describe.each([
   it("useConsent follows setConsent; useFlagValue and useProfile answer their fallbacks without consent", async () => {
     const { client } = make();
     const seen: Record<string, unknown> = {};
-    function probe() {
-      seen.consent = useConsent();
-      seen.value = useFlagValue("limit", 5);
-      seen.profile = useProfile();
-      return null;
-    }
-    const root = await mount(client, probe);
+    const root = await mount(client, createElement(ValuesProbe, { seen }));
     await tick();
     expect(seen.value).toBe(5);
     expect(seen.profile).toEqual({});
@@ -155,13 +162,12 @@ describe("useScreenTracking", () => {
   it("sends the route pattern with the path once per navigation, and nothing without a pathname", async () => {
     const seen: [string, Record<string, unknown> | undefined][] = [];
     const client = { screen: (n: string, a?: Record<string, unknown>) => void seen.push([n, a]) };
-    let set: (p: string | null, s?: string[]) => void = () => {};
-    function probe() {
-      const [at, setAt] = useState<[string | null, string[]?]>([null]);
-      set = (p, s) => setAt([p, s]);
-      useScreenTracking(at[0], at[1], { source: "router" });
-      return null;
-    }
+    let set: SetPath = () => {};
+    const probe = createElement(ScreenProbe, {
+      expose: (f) => {
+        set = f;
+      },
+    });
     const div = document.createElement("div");
     const root = createRoot(div);
     await act(async () =>
@@ -169,7 +175,7 @@ describe("useScreenTracking", () => {
         createElement(
           BivrothaProvider,
           { client: client as unknown as BivrothaClient },
-          createElement(probe),
+          probe,
         ),
       ),
     );
@@ -193,14 +199,12 @@ describe("the web provider", () => {
   it("also takes a client, next to options and instance", async () => {
     const { client } = nativeClient();
     const seen: string[] = [];
-    function probe() {
-      seen.push(useFlag("checkout_v2", "off"));
-      return null;
-    }
     const div = document.createElement("div");
     const root = createRoot(div);
     await act(async () =>
-      root.render(createElement(WebProvider, { client }, createElement(probe))),
+      root.render(
+        createElement(WebProvider, { client }, createElement(FlagProbe, { seen, fallback: "off" })),
+      ),
     );
     expect(seen.at(-1)).toBe("off");
     await act(async () => root.unmount());

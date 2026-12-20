@@ -23,12 +23,9 @@ import {
   messagesStore,
   preferencesStore,
   profileResultStore,
-  profileStore,
-  type Readable,
   type Result,
   type ResultStore,
   recommendationsResultStore,
-  recommendationsStore,
 } from "@bivrotha/sdk/svelte";
 import { createElement, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {

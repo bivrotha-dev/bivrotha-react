@@ -246,7 +246,6 @@ export function useScreenTracking(
   const c = useContext(ClientContext);
   const name = segments?.length ? segments.join("/") : undefined;
   const extra = attrs ? JSON.stringify(attrs) : undefined;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `name` and `extra` stand for segments and attrs
   useEffect(() => {
     if (!c?.screen || !pathname) return;
     const path = pathname.split(/[?#]/, 1)[0] ?? "";

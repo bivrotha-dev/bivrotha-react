@@ -65,10 +65,13 @@ function nativeClient() {
   return { client, ...e };
 }
 
+const instances: Array<{ destroy(): void }> = [];
+
 async function browserClient() {
   const e = edge();
   vi.stubGlobal("fetch", e.fetchImpl);
   const client = createInstance({ propertyKey: "pk", remoteConfig: false });
+  instances.push(client); // an instance claims its name until destroyed
   await client.ready(); // the client proper loads after start: reads and consent changes need it
   return { client, ...e };
 }
@@ -105,7 +108,10 @@ function ScreenProbe({ expose }: { expose: (set: SetPath) => void }) {
   return null;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  for (const i of instances.splice(0)) i.destroy();
+  vi.unstubAllGlobals();
+});
 
 describe.each([
   ["a browser instance", browserClient],

@@ -150,7 +150,8 @@ describe.each([
       expect(asked("/v1/recommend")).toHaveLength(0);
     }
     await act(async () => void (await client.setConsent(["analytics", "personalization"])));
-    await tick();
+    // the request and its answer take a few turns of the event loop: wait for them, not for a fixed time
+    for (let i = 0; i < 100 && String(seen.at(-1)) !== "l_2"; i++) await tick();
     expect(asked("/v1/recommend").length).toBeGreaterThan(0);
     expect(seen.at(-1)).toEqual(["l_2"]);
     await act(async () => root.unmount());

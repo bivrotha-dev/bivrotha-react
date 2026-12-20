@@ -1,5 +1,5 @@
 import type { Instance } from "@bivrotha/sdk";
-import { act, createElement, Suspense } from "react";
+import { act, Component, createElement, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -57,6 +57,19 @@ async function render(el: ReturnType<typeof createElement>) {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+// an error boundary for the suspense-mode test
+class Boundary extends Component<{ children?: unknown }, { e?: Error }> {
+  state: { e?: Error } = {};
+  static getDerivedStateFromError(e: Error) {
+    return { e };
+  }
+  render() {
+    return this.state.e
+      ? createElement("span", null, `caught:${this.state.e.message}`)
+      : (this.props.children as never);
+  }
+}
 
 describe("hooks", () => {
   it("read flags, profile, recommendations and consent from the instance", async () => {
@@ -225,7 +238,7 @@ describe("result hooks (DX-32)", () => {
     }
     await render(provide(i, createElement(Probe)));
     expect(r?.status).toBe("error");
-    expect((r?.error as Error).message).toBe("boom");
+    expect((r?.error as Error)?.message).toBe("boom");
     expect(r?.data).toBe(7);
   });
 
@@ -314,20 +327,6 @@ describe("result hooks (DX-32)", () => {
     function Probe() {
       useFlagValueResult("cfg", 1, { suspense: true });
       return createElement("span", null, "ok");
-    }
-    class Boundary extends (await import("react")).Component<
-      { children?: unknown },
-      { e?: Error }
-    > {
-      state: { e?: Error } = {};
-      static getDerivedStateFromError(e: Error) {
-        return { e };
-      }
-      render() {
-        return this.state.e
-          ? createElement("span", null, `caught:${this.state.e.message}`)
-          : (this.props.children as never);
-      }
     }
     const { div } = await render(
       provide(

@@ -172,11 +172,7 @@ describe("useScreenTracking", () => {
     const root = createRoot(div);
     await act(async () =>
       root.render(
-        createElement(
-          BivrothaProvider,
-          { client: client as unknown as BivrothaClient },
-          probe,
-        ),
+        createElement(BivrothaProvider, { client: client as unknown as BivrothaClient }, probe),
       ),
     );
     expect(seen).toEqual([]);

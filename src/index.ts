@@ -159,11 +159,9 @@ export function useLookalikeScore(
   o?: Parameters<Instance["lookalikeScore"]>[1],
 ): LookalikeScoreResponse | null {
   const k = JSON.stringify([seed, o]);
-  return useReadable<LookalikeScoreResponse | null>(
-    (i) => lookalikeScoreStore(i, seed, o),
-    null,
-    [k],
-  );
+  return useReadable<LookalikeScoreResponse | null>((i) => lookalikeScoreStore(i, seed, o), null, [
+    k,
+  ]);
 }
 
 const UNKNOWN: Record<Purpose, ConsentStatus> = {
@@ -323,9 +321,7 @@ export function useRecommendationsResult(
 }
 
 /** In-app messages the visitor has not read, as `{ data, status, error }`, with `markRead` and `refresh`. */
-export function useMessages(
-  o: { limit?: number } & SuspenseOption = {},
-): Result<InAppMessage[]> & {
+export function useMessages(o: { limit?: number } & SuspenseOption = {}): Result<InAppMessage[]> & {
   markRead(ids: string[]): Promise<void>;
   refresh(): Promise<void>;
 } {

@@ -9,12 +9,14 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "types": [],
     "lib": ["ES2023", "DOM"],
     "paths": {
       "@bivrotha/sdk": ["../js/src/index.ts"],
-      "@bivrotha/sdk/svelte": ["../js/src/svelte/index.ts"]
+      "@bivrotha/sdk/svelte": ["../js/src/svelte/index.ts"],
+      "@bivrotha/react-native": ["../react-native/src/index.ts"]
     }
   },
   "include": ["src", "test", "../js/test/register/node.d.ts"]

@@ -1,18 +1,36 @@
 {
   "name": "@bivrotha/react",
   "version": "0.4.0",
-  "description": "React bindings for the Bivrotha browser SDK: provider, flags, profile and recommendations hooks",
-  "repository": { "type": "git", "url": "git+https://github.com/bivrotha-dev/bivrotha-react.git" },
+  "description": "React bindings for Bivrotha: hooks for flags, profile, recommendations and consent on the web (@bivrotha/sdk) and in React Native (@bivrotha/react-native)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bivrotha-dev/bivrotha-react.git"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist", "CHANGELOG.md"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "client.js",
+    "client.d.ts",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome ci .",
-    "test": "vitest run",
+    "test": "pnpm build && vitest run",
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
@@ -26,6 +44,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@bivrotha/react-native": "workspace:^",
     "@bivrotha/sdk": "workspace:^",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

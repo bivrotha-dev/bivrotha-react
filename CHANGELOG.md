@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `@bivrotha/react/client` (DX-47): the provider (`<BivrothaProvider client={...}>`) and every hook (`useFlag`, `useFlagValue`, `useProfile`, `useRecommendations`, `useConsent`, `useTrack`, `useLookalike`, `useLookalikeScore`) typed against `BivrothaClient`, the contract the browser, React Native and Node clients share, with no import of `@bivrotha/sdk`: the React Native client uses the same hooks. `@bivrotha/sdk` is an optional peer dependency. The root entry re-exports all of it and keeps `<BivrothaProvider options={...}>` and `instance`; it also takes `client`. `useConsent` on a client that cannot answer for a purpose leaves it `unknown`.
 - Result hooks with a loading and error state (DX-32): `useFlagResult`, `useFlagValueResult<T>`,
   `useProfileResult`, `useRecommendationsResult`, `useMessages` (with `markRead`) and
   `usePreferences` (with `set`, `clear`, `notInterested`, `hideBrand`) return

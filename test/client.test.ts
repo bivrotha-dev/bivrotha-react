@@ -65,10 +65,11 @@ function nativeClient() {
   return { client, ...e };
 }
 
-function browserClient() {
+async function browserClient() {
   const e = edge();
   vi.stubGlobal("fetch", e.fetchImpl);
   const client = createInstance({ propertyKey: "pk", remoteConfig: false });
+  await client.ready(); // the client proper loads after start: reads and consent changes need it
   return { client, ...e };
 }
 
@@ -111,12 +112,13 @@ describe.each([
   ["the React Native client", nativeClient],
 ] as const)("hooks on %s", (_name, make) => {
   it("useFlag moves fallback -> variant after personalization is granted and back after revoke", async () => {
-    const { client, asked } = make();
+    const { client, asked } = await make();
     const seen: string[] = [];
     const root = await mount(client, createElement(FlagProbe, { seen, fallback: "control" }));
     await tick();
+    // The flag document may be read before consent: a flag with purpose "necessary" needs none
+    // (AJ-67). This flag is a personalization one, so it still answers its fallback.
     expect(seen.at(-1)).toBe("control");
-    expect(asked("/v1/flags")).toHaveLength(0);
 
     await act(async () => void (await client.setConsent(["analytics", "personalization"])));
     await tick();
@@ -130,7 +132,7 @@ describe.each([
   });
 
   it("useRecommendations is [] with no request before consent, then the ranked items", async () => {
-    const { client, asked } = make();
+    const { client, asked } = await make();
     const seen: unknown[] = [];
     const root = await mount(client, createElement(RecommendationsProbe, { seen }));
     await tick();
@@ -144,7 +146,7 @@ describe.each([
   });
 
   it("useConsent follows setConsent; useFlagValue and useProfile answer their fallbacks without consent", async () => {
-    const { client } = make();
+    const { client } = await make();
     const seen: Record<string, unknown> = {};
     const root = await mount(client, createElement(ValuesProbe, { seen }));
     await tick();

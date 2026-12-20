@@ -2,7 +2,7 @@
 // real React Native client (over a fake fetch and in-memory storage), with no adapter between.
 import { Bivrotha as NativeClient, type Storage } from "@bivrotha/react-native";
 import { createInstance } from "@bivrotha/sdk";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,7 @@ import {
   useFlagValue,
   useProfile,
   useRecommendations,
+  useScreenTracking,
 } from "../src/client";
 import { BivrothaProvider as WebProvider } from "../src/index";
 
@@ -143,6 +144,40 @@ describe.each([
     await act(async () => void (await client.setConsent(["analytics", "personalization"])));
     await tick();
     expect((seen.consent as Record<string, string>).personalization).toBe("granted");
+    await act(async () => root.unmount());
+  });
+});
+
+describe("useScreenTracking", () => {
+  it("sends the route pattern with the path once per navigation, and nothing without a pathname", async () => {
+    const seen: [string, Record<string, unknown> | undefined][] = [];
+    const client = { screen: (n: string, a?: Record<string, unknown>) => void seen.push([n, a]) };
+    let set: (p: string | null, s?: string[]) => void = () => {};
+    function Probe() {
+      const [at, setAt] = useState<[string | null, string[]?]>([null]);
+      set = (p, s) => setAt([p, s]);
+      useScreenTracking(at[0], at[1], { source: "router" });
+      return null;
+    }
+    const div = document.createElement("div");
+    const root = createRoot(div);
+    await act(async () =>
+      root.render(
+        createElement(BivrothaProvider, { client: client as unknown as BivrothaClient }, createElement(Probe)),
+      ),
+    );
+    expect(seen).toEqual([]);
+    await act(async () => set("/", ["(tabs)", "index"]));
+    await act(async () => set("/listing/42?ref=a#top", ["(tabs)", "listing", "[id]"]));
+    await act(async () => set("/listing/42?ref=a#top", ["(tabs)", "listing", "[id]"]));
+    await act(async () => set("/listing/43", ["(tabs)", "listing", "[id]"]));
+    await act(async () => set("/about"));
+    expect(seen).toEqual([
+      ["(tabs)/index", { source: "router", path: "/" }],
+      ["(tabs)/listing/[id]", { source: "router", path: "/listing/42" }],
+      ["(tabs)/listing/[id]", { source: "router", path: "/listing/43" }],
+      ["/about", { source: "router", path: "/about" }],
+    ]);
     await act(async () => root.unmount());
   });
 });

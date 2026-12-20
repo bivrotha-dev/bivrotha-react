@@ -2,7 +2,6 @@
 // real React Native client (over a fake fetch and in-memory storage), with no adapter between.
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { Bivrotha as NativeClient, type Storage } from "@bivrotha/react-native";
 import { createInstance } from "@bivrotha/sdk";
 import { act, createElement, type ReactElement, useState } from "react";
@@ -208,16 +207,12 @@ describe("the web provider", () => {
 });
 
 describe("the client entry brings no browser SDK", () => {
-  // `.href`: happy-dom's URL is not Node's, and fileURLToPath rejects it
-  const dist = fileURLToPath(new URL("../dist/client.js", import.meta.url).href);
+  // Paths relative to the package (vitest runs there): under happy-dom `import.meta.url` is not a file URL.
   it("dist/client.js has no @bivrotha/sdk string", () => {
-    expect(readFileSync(dist, "utf8")).not.toContain("@bivrotha/sdk");
+    expect(readFileSync("dist/client.js", "utf8")).not.toContain("@bivrotha/sdk");
   });
   it("src/client.ts imports no Bivrotha package", () => {
-    const src = readFileSync(
-      fileURLToPath(new URL("../src/client.ts", import.meta.url).href),
-      "utf8",
-    );
+    const src = readFileSync("src/client.ts", "utf8");
     expect(src).not.toMatch(/from "@bivrotha\//);
   });
 });

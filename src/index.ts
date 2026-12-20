@@ -29,10 +29,10 @@ import {
   profileResultStore,
   profileStore,
   type Readable,
-  recommendationsResultStore,
-  recommendationsStore,
   type Result,
   type ResultStore,
+  recommendationsResultStore,
+  recommendationsStore,
 } from "@bivrotha/sdk/svelte";
 import {
   createContext,
@@ -52,8 +52,8 @@ export type {
   RecItems,
   RemovedItem,
 } from "@bivrotha/sdk";
-export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
 export { BivrothaError } from "@bivrotha/sdk";
+export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
 
 const Ctx = createContext<Instance | null>(null);
 /** What the server decided for this visitor (`bootstrap.flags.variants`): the first render, before an instance exists. */

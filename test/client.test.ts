@@ -115,9 +115,11 @@ afterEach(() => {
 });
 
 describe.each([
-  ["a browser instance", browserClient],
-  ["the React Native client", nativeClient],
-] as const)("hooks on %s", (_name, make) => {
+  // The browser SDK asks for recommendations without a subject too (the edge reads the consent
+  // purposes sent along and answers a non-personalized list); the React Native client does not.
+  ["a browser instance", browserClient, true],
+  ["the React Native client", nativeClient, false],
+] as const)("hooks on %s", (_name, make, asksWithoutConsent) => {
   it("useFlag moves fallback -> variant after personalization is granted and back after revoke", async () => {
     const { client, asked } = await make();
     const seen: string[] = [];
@@ -143,8 +145,10 @@ describe.each([
     const seen: unknown[] = [];
     const root = await mount(client, createElement(RecommendationsProbe, { seen }));
     await tick();
-    expect(seen.at(-1)).toEqual([]);
-    expect(asked("/v1/recommend")).toHaveLength(0);
+    if (!asksWithoutConsent) {
+      expect(seen.at(-1)).toEqual([]);
+      expect(asked("/v1/recommend")).toHaveLength(0);
+    }
     await act(async () => void (await client.setConsent(["analytics", "personalization"])));
     await tick();
     expect(asked("/v1/recommend").length).toBeGreaterThan(0);

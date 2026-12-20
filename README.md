@@ -1,12 +1,12 @@
 # @bivrotha/react
 
-React bindings for the Bivrotha browser SDK (`@bivrotha/sdk`).
+React bindings for Bivrotha, for the web (`@bivrotha/sdk`) and for React Native (`@bivrotha/react-native`): one set of hooks over one client contract.
 
 ```
 npm install @bivrotha/sdk @bivrotha/react
 ```
 
-`@bivrotha/sdk` is a peer dependency: install it next to this package and keep one copy (`npm ls @bivrotha/sdk`). Formats: ESM only; source maps ship with the package. Jest needs `transformIgnorePatterns` (or `--experimental-vm-modules`) for an ESM-only package; Vitest needs nothing.
+`@bivrotha/sdk` is an optional peer dependency: the web layer of this package needs it (keep one copy, `npm ls @bivrotha/sdk`), the React Native entry below does not. Formats: ESM only; source maps ship with the package. Jest needs `transformIgnorePatterns` (or `--experimental-vm-modules`) for an ESM-only package; Vitest needs nothing.
 
 ```tsx
 import {
@@ -32,7 +32,7 @@ function Checkout() {
 
 | Export                          | Returns                                                                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `BivrothaProvider`              | `options` (creates and destroys an instance) or `instance` (one you created; the provider never destroys it)                  |
+| `BivrothaProvider`              | `options` (creates and destroys an instance), `instance` (one you created; the provider never destroys it) or `client`        |
 | `useBivrotha()`                 | the instance, or null before it exists                                                                                        |
 | `useFlag(key, fallback?)`       | variant string; updates live with `pollMs`                                                                                    |
 | `useProfile(patterns?)`         | profile features matching globs                                                                                               |
@@ -41,6 +41,30 @@ function Checkout() {
 | `useLookalikeScore(seed, opts)` | `{ score, percentile }` against a seed, null until loaded                                                                     |
 | `useConsent()`                  | `{ analytics, personalization }` status                                                                                       |
 | `useTrack()`                    | stable `track`                                                                                                                |
+
+## React Native
+
+The hooks are typed against `BivrothaClient`, the contract the browser, React Native and Node
+clients share, and live in their own entry that imports no Bivrotha package:
+
+```
+npm install @bivrotha/react-native @bivrotha/react
+```
+
+```tsx
+import { BivrothaProvider, useFlag, useProfile, useRecommendations } from "@bivrotha/react/client";
+
+<BivrothaProvider client={bvr}>
+  <App />
+</BivrothaProvider>;
+```
+
+`bvr` is the `new Bivrotha(...)` client of `@bivrotha/react-native`; any other `BivrothaClient` works
+the same. The entry has the provider (`client`), `useBivrotha`, `useFlag`, `useFlagValue`,
+`useProfile`, `useRecommendations`, `useConsent`, `useTrack`, `useLookalike` and `useLookalikeScore`
+(the last two answer `null` for a client without a lookalike read). A root `client.js` shim serves
+Metro versions without package `exports` support. Web imports from `@bivrotha/react` are unchanged
+and also take `client`.
 
 SSR safe: nothing is created on the server and hooks return their fallbacks until mounted.
 Next.js: use `@bivrotha/next`. Full reference: `@bivrotha/sdk` `docs/frameworks.md`.

@@ -18,32 +18,32 @@ import {
   type RegisteredEvents,
 } from "@bivrotha/sdk";
 import {
-  consentStore,
   flagResultStore,
-  flagStore,
   flagValueStore,
-  lookalikeScoreStore,
-  lookalikeStore,
   messagesStore,
   preferencesStore,
   profileResultStore,
-  profileStore,
-  type Readable,
   recommendationsResultStore,
-  recommendationsStore,
   type Result,
   type ResultStore,
 } from "@bivrotha/sdk/svelte";
+import { createElement, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {
-  createContext,
-  createElement,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+  type BivrothaClient,
+  BootstrapContext,
+  ClientContext,
+  useConsent as useClientConsent,
+  useFlag as useClientFlag,
+  useLookalike as useClientLookalike,
+  useLookalikeScore as useClientLookalikeScore,
+  useRecommendations as useClientRecommendations,
+} from "./client";
 
+// Every hook of the client entry (`@bivrotha/react/client`) is also here, for the web: `useFlag`,
+// `useProfile`, `useRecommendations`, `useConsent`, `ClientContext`. The names declared below take
+// precedence over the ones this re-exports: the provider that creates the instance, the hooks typed
+// by the app's `Register`, and the page-view and result hooks of the browser SDK.
+export * from "./client";
 export type {
   FlagsDocument,
   FullOptions,
@@ -54,10 +54,6 @@ export type {
 } from "@bivrotha/sdk";
 export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
 export { BivrothaError } from "@bivrotha/sdk";
-
-const Ctx = createContext<Instance | null>(null);
-/** What the server decided for this visitor (`bootstrap.flags.variants`): the first render, before an instance exists. */
-const Boot = createContext<Record<string, string> | undefined>(undefined);
 
 const bootVariants = (o?: FullOptions): Record<string, string> | undefined => {
   // Fail closed like the instance: without a consent option the visitor's choice is unknown, so the
@@ -75,48 +71,42 @@ export interface ProviderProps {
   options?: FullOptions;
   /** Or an instance you created yourself; the provider never destroys it. */
   instance?: Instance;
+  /** Or any other `BivrothaClient` (the same as `instance`, for a client that is not the browser's). */
+  client?: BivrothaClient;
   children?: ReactNode;
 }
 
 /**
- * Makes an SDK instance available to the hooks below. Safe in SSR: nothing is created on the
+ * Makes an SDK instance available to the hooks. Safe in SSR: nothing is created on the
  * server, and hooks return their fallbacks until the instance exists in the browser.
  */
-export function BivrothaProvider({ options, instance, children }: ProviderProps) {
+export function BivrothaProvider({ options, instance, client, children }: ProviderProps) {
   const [own, setOwn] = useState<Instance | null>(null);
   const key = options ? `${options.propertyKey}|${options.name ?? ""}` : "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-create only when the identity of the instance changes
   useEffect(() => {
-    if (instance || !options) return;
+    if (instance || client || !options) return;
     const i = createInstance(options);
     setOwn(i);
     return () => {
       i.destroy();
       setOwn(null);
     };
-  }, [instance, key]);
+  }, [instance, client, key]);
   return createElement(
-    Boot.Provider,
+    BootstrapContext.Provider,
     { value: bootVariants(options) },
-    createElement(Ctx.Provider, { value: instance ?? own }, children),
+    createElement(
+      ClientContext.Provider,
+      { value: (instance ?? client ?? own) as BivrothaClient | null },
+      children,
+    ),
   );
 }
 
 /** The instance, or null before it exists (server render, first client render). */
 export function useBivrotha<E extends EventMap = RegisteredEvents>(): Instance<E> | null {
-  return useContext(Ctx) as Instance<E> | null;
-}
-
-function useReadable<T>(make: (i: Instance) => Readable<T>, initial: T, deps: unknown[]): T {
-  const i = useContext(Ctx);
-  const [v, setV] = useState<T>(initial);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: deps are the caller's store arguments
-  const store = useMemo(() => (i ? make(i) : null), [i, ...deps]);
-  useEffect(() => {
-    if (!store) return;
-    return store.subscribe(setV);
-  }, [store]);
-  return v;
+  return useContext(ClientContext) as unknown as Instance<E> | null;
 }
 
 /**
@@ -125,20 +115,30 @@ function useReadable<T>(make: (i: Instance) => Readable<T>, initial: T, deps: un
  * the first render, on the server and in the browser, already shows the variant the server decided.
  */
 export function useFlag(key: FlagKey, fallback = "control"): string {
-  const boot = useContext(Boot);
-  return useReadable((i) => flagStore(i, key, fallback), boot?.[key] ?? fallback, [key, fallback]);
-}
-
-/** Profile features matching glob patterns (default all); {} without personalization consent. */
-export function useProfile(patterns: string[] = ["*"]): FeatureMap {
-  const k = patterns.join("\u0000");
-  return useReadable<FeatureMap>((i) => profileStore(i, patterns), {}, [k]);
+  return useClientFlag(key, fallback);
 }
 
 /** Ranked items for this visitor; [] until loaded and without personalization consent. */
 export function useRecommendations(o: RecommendOpts): RecItem[] {
-  const k = JSON.stringify([o.candidateIds, o.limit, o.seenIds]);
-  return useReadable<RecItem[]>((i) => recommendationsStore(i, o), [], [k]);
+  return useClientRecommendations(o) as unknown as RecItem[];
+}
+
+const UNKNOWN: Record<Purpose, ConsentStatus> = {
+  advertising: "unknown",
+  analytics: "unknown",
+  clean_room: "unknown",
+  measurement: "unknown",
+  messaging: "unknown",
+  personalization: "unknown",
+  recommendations: "unknown",
+  research: "unknown",
+  security: "unknown",
+};
+
+/** The answer per purpose (`unknown` for one the instance has not been told); follows every consent change. */
+export function useConsent(): Record<Purpose, ConsentStatus> {
+  const held = useClientConsent();
+  return useMemo(() => ({ ...UNKNOWN, ...held }) as Record<Purpose, ConsentStatus>, [held]);
 }
 
 /**
@@ -149,8 +149,7 @@ export function useLookalike(
   context?: LookalikeContext,
   o?: LookalikeOpts,
 ): LookalikeResponse | null {
-  const k = JSON.stringify([context, o]);
-  return useReadable<LookalikeResponse | null>((i) => lookalikeStore(i, context, o), null, [k]);
+  return useClientLookalike<LookalikeResponse>(context as never, o as never);
 }
 
 /** Similarity of this visitor to a seed (`{ status, score, percentile }`); null until loaded. */
@@ -158,33 +157,15 @@ export function useLookalikeScore(
   seed: string,
   o?: Parameters<Instance["lookalikeScore"]>[1],
 ): LookalikeScoreResponse | null {
-  const k = JSON.stringify([seed, o]);
-  return useReadable<LookalikeScoreResponse | null>(
-    (i) => lookalikeScoreStore(i, seed, o),
-    null,
-    [k],
-  );
+  return useClientLookalikeScore<LookalikeScoreResponse>(seed, o as never);
 }
-
-const UNKNOWN: Record<Purpose, ConsentStatus> = {
-  advertising: "unknown",
-  analytics: "unknown",
-  clean_room: "unknown",
-  measurement: "unknown",
-  personalization: "unknown",
-  recommendations: "unknown",
-  research: "unknown",
-  security: "unknown",
-};
-export const useConsent = (): Record<Purpose, ConsentStatus> =>
-  useReadable((i) => consentStore(i), UNKNOWN, []);
 
 /**
  * A stable `track` that is a no-op until the instance exists. Typed by the event map the app
  * declared in `Register` of `@bivrotha/sdk`, so no type parameter is needed.
  */
 export function useTrack<E extends EventMap = RegisteredEvents>(): Instance<E>["track"] {
-  const i = useContext(Ctx);
+  const i = useContext(ClientContext) as unknown as Instance | null;
   return useMemo(() => {
     const t = (name: string, attrs?: Record<string, unknown>) => i?.track(name, attrs ?? {});
     return t as unknown as Instance<E>["track"];
@@ -197,7 +178,7 @@ export function useTrack<E extends EventMap = RegisteredEvents>(): Instance<E>["
  * or each navigation counts twice. Pass the router's current path, e.g. `useRouter().asPath`.
  */
 export function usePageView(path: string | null | undefined, attrs?: Record<string, unknown>) {
-  const i = useContext(Ctx);
+  const i = useContext(ClientContext) as unknown as Instance | null;
   const extra = JSON.stringify(attrs ?? {});
   useEffect(() => {
     if (!i || !path) return;
@@ -224,7 +205,7 @@ function useResultStore<T, S extends ResultStore<T>>(
   initial: T,
   suspense: boolean | undefined,
 ): [Result<T>, S | null] {
-  const i = useContext(Ctx);
+  const i = useContext(ClientContext) as unknown as Instance | null;
   const k = `${name}\u0000${JSON.stringify(args)}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the store arguments
   const store = useMemo(() => {

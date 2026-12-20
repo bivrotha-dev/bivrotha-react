@@ -11,7 +11,11 @@ const alias = [
         { find: /^@bivrotha\/sdk\/svelte$/, replacement: `${src}svelte/index.ts` },
         { find: /^@bivrotha\/sdk$/, replacement: `${src}index.ts` },
       ]
-    : []),
+    : [
+        // A mirror: the package's `node` condition (what vitest resolves) is the server entry, which has no
+        // browser behaviour; the single-file full build is the browser SDK, whatever the conditions.
+        { find: /^@bivrotha\/sdk$/, replacement: "@bivrotha/sdk/full.single" },
+      ]),
   // the React Native client the hooks are also tested with (DX-47)
   ...(existsSync(native)
     ? [{ find: /^@bivrotha\/react-native$/, replacement: `${native}index.ts` }]

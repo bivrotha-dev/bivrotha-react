@@ -99,7 +99,7 @@ function ValuesProbe({ seen }: { seen: Record<string, unknown> }) {
 }
 type SetPath = (p: string | null, s?: string[]) => void;
 function ScreenProbe({ expose }: { expose: (set: SetPath) => void }) {
-  const [at, setAt] = useState<[string | null, string[]?]>([null]);
+  const [at, setAt] = useState<[string | null, string[] | undefined]>([null, undefined]);
   expose((p, s) => setAt([p, s]));
   useScreenTracking(at[0], at[1], { source: "router" });
   return null;

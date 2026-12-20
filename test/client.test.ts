@@ -208,12 +208,16 @@ describe("the web provider", () => {
 });
 
 describe("the client entry brings no browser SDK", () => {
-  const dist = fileURLToPath(new URL("../dist/client.js", import.meta.url));
+  // `.href`: happy-dom's URL is not Node's, and fileURLToPath rejects it
+  const dist = fileURLToPath(new URL("../dist/client.js", import.meta.url).href);
   it("dist/client.js has no @bivrotha/sdk string", () => {
     expect(readFileSync(dist, "utf8")).not.toContain("@bivrotha/sdk");
   });
   it("src/client.ts imports no Bivrotha package", () => {
-    const src = readFileSync(fileURLToPath(new URL("../src/client.ts", import.meta.url)), "utf8");
+    const src = readFileSync(
+      fileURLToPath(new URL("../src/client.ts", import.meta.url).href),
+      "utf8",
+    );
     expect(src).not.toMatch(/from "@bivrotha\//);
   });
 });

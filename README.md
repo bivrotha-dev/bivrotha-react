@@ -81,8 +81,10 @@ npx bivrotha generate --live --format ts-augment --out src   # writes src/bivrot
 ```
 
 ```tsx
+import { money } from "@bivrotha/sdk";
+
 const track = useTrack();
-track("purchase", { order_id: "o_1", value: 42, currency: "EUR" });
+track("purchase", { order_id: "o_1", revenue: money(42, "EUR") });
 track("purchse", {}); // compile error: unknown event
 ```
 

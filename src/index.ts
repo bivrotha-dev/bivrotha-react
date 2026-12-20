@@ -23,9 +23,12 @@ import {
   messagesStore,
   preferencesStore,
   profileResultStore,
+  profileStore,
+  type Readable,
   type Result,
   type ResultStore,
   recommendationsResultStore,
+  recommendationsStore,
 } from "@bivrotha/sdk/svelte";
 import { createElement, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {
@@ -212,9 +215,15 @@ function useResultStore<T, S extends ResultStore<T>>(
     if (!i) return null;
     if (!suspense) return make(i);
     let m = suspended.get(i);
-    if (!m) suspended.set(i, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      suspended.set(i, m);
+    }
     let s = m.get(k) as S | undefined;
-    if (!s) m.set(k, (s = make(i)) as unknown as ResultStore<never>);
+    if (!s) {
+      s = make(i);
+      m.set(k, s as unknown as ResultStore<never>);
+    }
     return s;
   }, [i, k, suspense]);
   const [v, setV] = useState<Result<T>>({ data: initial, status: "idle" });

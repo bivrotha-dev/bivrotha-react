@@ -70,7 +70,7 @@ const instances: Array<{ destroy(): void }> = [];
 async function browserClient() {
   const e = edge();
   vi.stubGlobal("fetch", e.fetchImpl);
-  const client = createInstance({ propertyKey: "pk", remoteConfig: false });
+  const client = createInstance({ propertyKey: "pk", remoteConfig: false, fetch: e.fetchImpl });
   instances.push(client); // an instance claims its name until destroyed
   await client.ready(); // the client proper loads after start: reads and consent changes need it
   return { client, ...e };
@@ -110,6 +110,7 @@ function ScreenProbe({ expose }: { expose: (set: SetPath) => void }) {
 
 afterEach(() => {
   for (const i of instances.splice(0)) i.destroy();
+  localStorage.clear(); // the SDK keeps its ids and answers there: each test starts as a new visitor
   vi.unstubAllGlobals();
 });
 

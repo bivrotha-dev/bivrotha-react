@@ -227,3 +227,29 @@ export function useTrack<E extends EventMap = AnyEvents>(): BivrothaClient<E>["t
     return t as unknown as BivrothaClient<E>["track"];
   }, [c]);
 }
+
+/**
+ * @since unreleased
+ *
+ * Screen views for a file-based router, without importing one: call it in the root layout with the
+ * router's own hooks, `useScreenTracking(usePathname(), useSegments())`. It sends one `screen` per
+ * change through the client's optional `screen()`: the name is the route pattern (`segments` joined
+ * with "/", for example `(tabs)/listing/[id]`, so ids do not make a screen per item) and the
+ * pathname without query or fragment goes along as `path`. Does nothing until a client exists, for
+ * a client with no `screen()`, and while the pathname is null (the router is not ready).
+ */
+export function useScreenTracking(
+  pathname: string | null | undefined,
+  segments?: readonly string[],
+  attrs?: Attrs,
+): void {
+  const c = useContext(ClientContext);
+  const name = segments?.length ? segments.join("/") : undefined;
+  const extra = attrs ? JSON.stringify(attrs) : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `name` and `extra` stand for segments and attrs
+  useEffect(() => {
+    if (!c?.screen || !pathname) return;
+    const path = pathname.split(/[?#]/, 1)[0] ?? "";
+    void c.screen(name ?? path, { ...(extra ? JSON.parse(extra) : {}), path });
+  }, [c, pathname, name, extra]);
+}

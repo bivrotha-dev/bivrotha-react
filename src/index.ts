@@ -171,6 +171,7 @@ const UNKNOWN: Record<Purpose, ConsentStatus> = {
   analytics: "unknown",
   clean_room: "unknown",
   measurement: "unknown",
+  messaging: "unknown",
   personalization: "unknown",
   recommendations: "unknown",
   research: "unknown",

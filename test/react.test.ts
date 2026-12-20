@@ -357,6 +357,8 @@ describe("result hooks (DX-32)", () => {
           options: {
             propertyKey: "pk_test",
             remoteConfig: false,
+            // the first render fails closed without a consent option (DX-P13)
+            consent: { status: () => "granted" as const, subscribe: () => () => {} },
             bootstrap: { flags: { flags: [], variants: { hero: "b" } } },
           },
         },

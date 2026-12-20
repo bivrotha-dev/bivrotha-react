@@ -17,5 +17,5 @@
       "@bivrotha/sdk/svelte": ["../js/src/svelte/index.ts"]
     }
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "../js/test/register/node.d.ts"]
 }

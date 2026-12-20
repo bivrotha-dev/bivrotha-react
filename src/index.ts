@@ -128,6 +128,8 @@ export function useRecommendations(o: RecommendOpts): RecItem[] {
 
 const UNKNOWN: Record<Purpose, ConsentStatus> = {
   advertising: "unknown",
+  ai_assist: "unknown",
+  ai_improvement: "unknown",
   analytics: "unknown",
   clean_room: "unknown",
   measurement: "unknown",

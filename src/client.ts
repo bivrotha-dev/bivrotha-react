@@ -229,7 +229,7 @@ export function useTrack<E extends EventMap = AnyEvents>(): BivrothaClient<E>["t
 }
 
 /**
- * @since unreleased
+ * @since 0.5.0
  *
  * Screen views for a file-based router, without importing one: call it in the root layout with the
  * router's own hooks, `useScreenTracking(usePathname(), useSegments())`. It sends one `screen` per

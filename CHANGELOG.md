@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `@bivrotha/react/components`: `<ConsentGate purpose>`, `<TrackView event>` and `<TrackClick event>`.
 - `useScreenTracking(pathname, segments?, attrs?)` in `@bivrotha/react/client` (DX-48): one `screen` per route change through the client's optional `screen()`, named by the route pattern with the path as an attribute; usage with a file-based router is `useScreenTracking(usePathname(), useSegments())` in the root layout. The router is never imported.
 - `@bivrotha/react/client` (DX-47): the provider (`<BivrothaProvider client={...}>`) and every hook (`useFlag`, `useFlagValue`, `useProfile`, `useRecommendations`, `useConsent`, `useTrack`, `useLookalike`, `useLookalikeScore`) typed against `BivrothaClient`, the contract the browser, React Native and Node clients share, with no import of `@bivrotha/sdk`: the React Native client uses the same hooks. `@bivrotha/sdk` is an optional peer dependency. The root entry re-exports all of it and keeps `<BivrothaProvider options={...}>` and `instance`; it also takes `client`. `useConsent` on a client that cannot answer for a purpose leaves it `unknown`.
 - Result hooks with a loading and error state (DX-32): `useFlagResult`, `useFlagValueResult<T>`,

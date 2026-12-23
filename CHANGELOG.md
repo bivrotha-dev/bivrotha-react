@@ -2,6 +2,13 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [0.5.1] - 2026-12-23
+
+### Fixed
+
+- `@bivrotha/react` 0.5.0 could not be loaded by Node or by webpack (and so by Next.js): the built files imported
+  `./client` without its `.js` extension. Upgrade to 0.5.1.
+
 ## [0.5.0] - 2026-12-22
 
 The deprecation-notice period and the release-candidate week were waived for this pre-1.0 release; see Migration.

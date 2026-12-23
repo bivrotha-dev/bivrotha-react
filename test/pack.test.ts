@@ -30,3 +30,12 @@ describe.skipIf(!built)("packaging", () => {
     for (const t of js) expect(existsSync(resolve(root, `${t}.map`)), `${t}.map`).toBe(true);
   });
 });
+
+// tsc emits specifiers as written, and Node and webpack refuse a relative ESM import without its extension (0.5.0 did).
+describe("ESM specifiers", () => {
+  it.each(["client.ts", "components.ts", "index.ts"])("%s names every relative module .js", (f) => {
+    const src = readFileSync(resolve(root, "src", f), "utf8");
+    const specifiers = [...src.matchAll(/from "(\.[^"]*)"/g)].map((m) => m[1] ?? "");
+    expect(specifiers.filter((s) => !s.endsWith(".js"))).toEqual([]);
+  });
+});

@@ -1,7 +1,7 @@
 // `@bivrotha/react/components`: the three components most apps write themselves. Import only what you
 // use; nothing here runs on the server beyond rendering.
 import { createElement, type ReactNode, useEffect, useRef } from "react";
-import { type ConsentStatus, type Purpose, useConsent, useTrack } from "./client";
+import { type ConsentStatus, type Purpose, useConsent, useTrack } from "./client.js";
 
 type Attrs = Record<string, unknown>;
 interface Wrapper {

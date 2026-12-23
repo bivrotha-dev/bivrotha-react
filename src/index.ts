@@ -37,7 +37,7 @@ import {
   useLookalike as useClientLookalike,
   useLookalikeScore as useClientLookalikeScore,
   useRecommendations as useClientRecommendations,
-} from "./client";
+} from "./client.js";
 
 export type {
   FlagsDocument,
@@ -53,7 +53,7 @@ export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
 // `useProfile`, `useRecommendations`, `useConsent`, `ClientContext`. The names declared below take
 // precedence over the ones this re-exports: the provider that creates the instance, the hooks typed
 // by the app's `Register`, and the page-view and result hooks of the browser SDK.
-export * from "./client";
+export * from "./client.js";
 
 const bootVariants = (o?: FullOptions): Record<string, string> | undefined => {
   // Fail closed like the instance: without a consent option the visitor's choice is unknown, so the

@@ -24,7 +24,13 @@ import type {
   RecommendOpts,
 } from "./client.gen.js";
 
-export type { BivrothaClient, ConsentStatus, Purpose, RecItem, RecommendOpts } from "./client.gen.js";
+export type {
+  BivrothaClient,
+  ConsentStatus,
+  Purpose,
+  RecItem,
+  RecommendOpts,
+} from "./client.gen.js";
 
 /** The client the hooks read from; null until there is one (server render, first client render). */
 export const ClientContext = createContext<BivrothaClient | null>(null);

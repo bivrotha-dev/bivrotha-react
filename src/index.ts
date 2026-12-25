@@ -3,8 +3,6 @@ import {
   createInstance,
   type EventMap,
   type FeatureMap,
-  type FlagKey,
-  type FlagOptions,
   type FullOptions,
   type InAppMessage,
   type Instance,
@@ -18,8 +16,6 @@ import {
   type RegisteredEvents,
 } from "@bivrotha/sdk";
 import {
-  flagResultStore,
-  flagValueStore,
   messagesStore,
   preferencesStore,
   profileResultStore,
@@ -30,17 +26,14 @@ import {
 import { createElement, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {
   type BivrothaClient,
-  BootstrapContext,
   ClientContext,
   useConsent as useClientConsent,
-  useFlag as useClientFlag,
   useLookalike as useClientLookalike,
   useLookalikeScore as useClientLookalikeScore,
   useRecommendations as useClientRecommendations,
 } from "./client.js";
 
 export type {
-  FlagsDocument,
   FullOptions,
   InAppMessage,
   Instance,
@@ -49,22 +42,11 @@ export type {
 } from "@bivrotha/sdk";
 export { BivrothaError } from "@bivrotha/sdk";
 export type { Result, ResultStatus } from "@bivrotha/sdk/svelte";
-// Every hook of the client entry (`@bivrotha/react/client`) is also here, for the web: `useFlag`,
+// Every hook of the client entry (`@bivrotha/react/client`) is also here, for the web:
 // `useProfile`, `useRecommendations`, `useConsent`, `ClientContext`. The names declared below take
 // precedence over the ones this re-exports: the provider that creates the instance, the hooks typed
 // by the app's `Register`, and the page-view and result hooks of the browser SDK.
 export * from "./client.js";
-
-const bootVariants = (o?: FullOptions): Record<string, string> | undefined => {
-  // Fail closed like the instance: without a consent option the visitor's choice is unknown, so the
-  // first render shows fallbacks. Call `serverBootstrap` with `personalization: true` only for consenting visitors.
-  if (o?.consent === undefined) return undefined;
-  const f = o.bootstrap?.flags;
-  if (!f || Array.isArray(f)) return undefined;
-  return Array.isArray((f as { flags?: unknown }).flags)
-    ? (f as { variants?: Record<string, string> }).variants
-    : (f as Record<string, string>);
-};
 
 export interface ProviderProps {
   /** Options for a new instance, created on mount and destroyed on unmount. Re-created when `propertyKey` or `name` changes. */
@@ -94,28 +76,15 @@ export function BivrothaProvider({ options, instance, client, children }: Provid
     };
   }, [instance, client, key]);
   return createElement(
-    BootstrapContext.Provider,
-    { value: bootVariants(options) },
-    createElement(
-      ClientContext.Provider,
-      { value: (instance ?? client ?? own) as BivrothaClient | null },
-      children,
-    ),
+    ClientContext.Provider,
+    { value: (instance ?? client ?? own) as BivrothaClient | null },
+    children,
   );
 }
 
 /** The instance, or null before it exists (server render, first client render). */
 export function useBivrotha<E extends EventMap = RegisteredEvents>(): Instance<E> | null {
   return useContext(ClientContext) as unknown as Instance<E> | null;
-}
-
-/**
- * Flag variant; `fallback` until known and without personalization consent. Live when `pollMs` is
- * set. The key is checked against `Register["flags"]` when the app declares it. With `bootstrap`
- * the first render, on the server and in the browser, already shows the variant the server decided.
- */
-export function useFlag(key: FlagKey, fallback = "control"): string {
-  return useClientFlag(key, fallback);
 }
 
 /** Ranked items for this visitor; [] until loaded and without personalization consent. */
@@ -240,46 +209,6 @@ function useResultStore<T, S extends ResultStore<T>>(
     return [now, store];
   }
   return [v, store];
-}
-
-/** The flag variant as `{ data, status, error }`; `data` is `fallback` until `ready` and without consent (no request then). */
-export function useFlagResult(
-  key: FlagKey,
-  fallback = "control",
-  o: SuspenseOption = {},
-): Result<string> {
-  return useResultStore(
-    "flag",
-    [key, fallback],
-    (i) => flagResultStore(i, key, fallback),
-    fallback,
-    o.suspense,
-  )[0];
-}
-
-/**
- * Typed flag value (boolean, number, string or JSON config) as `{ data, status, error }`; `data`
- * is `fallback` until `ready`, without personalization consent (ready, no request), for an unknown
- * flag and for a value of another type.
- */
-export function useFlagValueResult<T>(
-  key: string,
-  fallback: T,
-  o: FlagOptions & SuspenseOption = {},
-): Result<T> {
-  const { suspense, ...flagOptions } = o;
-  return useResultStore(
-    "flagValue",
-    [key, fallback, flagOptions],
-    (i) => flagValueStore<T>(i, key, fallback, flagOptions),
-    fallback,
-    suspense,
-  )[0];
-}
-
-/** The typed flag value itself: `fallback` until known and without consent. */
-export function useFlagValue<T>(key: string, fallback: T, o?: FlagOptions): T {
-  return useFlagValueResult(key, fallback, o).data;
 }
 
 /** Profile features as `{ data, status, error }`; `{}` without personalization consent. */

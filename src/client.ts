@@ -16,7 +16,6 @@ import type {
   AnyEvents,
   Attrs,
   BivrothaClient,
-  ClientFlagOptions,
   ConsentStatus,
   EventMap,
   Purpose,
@@ -34,9 +33,6 @@ export type {
 
 /** The client the hooks read from; null until there is one (server render, first client render). */
 export const ClientContext = createContext<BivrothaClient | null>(null);
-/** What the server decided for this visitor (`variants` of a flag bootstrap): shown by the first render. */
-export const BootstrapContext = createContext<Record<string, string> | undefined>(undefined);
-
 export interface ClientProviderProps {
   /** The client you created: a browser instance, a React Native client, ... The provider never destroys it. */
   client: BivrothaClient;
@@ -53,10 +49,6 @@ export function useBivrotha<C extends BivrothaClient = BivrothaClient>(): C | nu
   return useContext(ClientContext) as C | null;
 }
 
-/** What a client may add to the contract: a read that answers without waiting. */
-interface SyncReads {
-  flagSync?(key: string, o?: { fallback?: string }): string;
-}
 /** Reads only some clients have (the browser's and Node's lookalike). */
 interface LookalikeReads {
   lookalike?(context?: Attrs, o?: Attrs): Promise<unknown>;
@@ -88,7 +80,7 @@ function useReadable<T>(
 /** `read` now, again on each of `events`; the cleanup unsubscribes. */
 function follow(
   c: BivrothaClient,
-  events: Array<"consent" | "flags" | "profile">,
+  events: Array<"consent" | "profile">,
   read: () => void,
 ): () => void {
   read();
@@ -96,43 +88,6 @@ function follow(
   return () => {
     for (const off of offs) off();
   };
-}
-
-/**
- * Flag variant; `fallback` until known and without personalization consent. With a bootstrap (the
- * variants the server decided) the first render, on the server and in the browser, already shows it.
- */
-export function useFlag(key: string, fallback = "control"): string {
-  const boot = useContext(BootstrapContext);
-  return useReadable(
-    boot?.[key] ?? fallback,
-    (c, set) => {
-      // the variant already held in memory first, for a client that has one: the first paint is right
-      set((c as SyncReads).flagSync?.(key, { fallback }) ?? fallback);
-      const read = () => void c.flag(key, { fallback }).then(set, () => set(fallback));
-      read();
-      const off1 = c.on("flags", (all) => set(all[key] ?? fallback));
-      const off2 = c.on("consent", read);
-      return () => {
-        off1();
-        off2();
-      };
-    },
-    [key, fallback],
-  );
-}
-
-/** Typed flag value (boolean, number, string or JSON); `fallback` until known and without consent. */
-export function useFlagValue<T>(key: string, fallback: T, o?: ClientFlagOptions): T {
-  const k = JSON.stringify([fallback, o]);
-  return useReadable<T>(
-    fallback,
-    (c, set) =>
-      follow(c, ["flags", "consent"], () => {
-        void c.flagValue(key, fallback, o).then(set, () => set(fallback));
-      }),
-    [key, k],
-  );
 }
 
 /** Profile features matching glob patterns (default all); {} without personalization consent. */

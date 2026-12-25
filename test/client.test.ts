@@ -11,8 +11,6 @@ import {
   type BivrothaClient,
   BivrothaProvider,
   useConsent,
-  useFlag,
-  useFlagValue,
   useProfile,
   useRecommendations,
   useScreenTracking,
@@ -21,20 +19,12 @@ import { BivrothaProvider as WebProvider } from "../src/index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const hero = {
-  key: "checkout_v2",
-  enabled: true,
-  default_variant: "control",
-  variants: [{ key: "b", weight: 1 }],
-};
-
-/** Serves the flag document and a recommend answer; remembers every URL asked. */
+/** Serves a recommend and a profile answer; remembers every URL asked. */
 function edge() {
   const urls: string[] = [];
   const fetchImpl: typeof fetch = async (u) => {
     const url = String(u);
     urls.push(url);
-    if (url.includes("/v1/flags")) return new Response(JSON.stringify({ flags: [hero] }));
     if (url.includes("/v1/recommend"))
       return new Response(JSON.stringify({ items: [{ id: "l_2", score: 1 }] }));
     if (url.includes("/v1/profiles"))
@@ -86,17 +76,12 @@ async function mount(client: BivrothaClient, probe: ReactElement) {
 }
 
 // The probes are components of their own: a hook may only be called from a component or a hook.
-function FlagProbe({ seen, fallback }: { seen: string[]; fallback: string }) {
-  seen.push(useFlag("checkout_v2", fallback));
-  return null;
-}
 function RecommendationsProbe({ seen }: { seen: unknown[] }) {
   seen.push(useRecommendations({ candidateIds: ["l_1", "l_2"] }).map((i) => i.id));
   return null;
 }
 function ValuesProbe({ seen }: { seen: Record<string, unknown> }) {
   seen.consent = useConsent();
-  seen.value = useFlagValue("limit", 5);
   seen.profile = useProfile();
   return null;
 }
@@ -120,26 +105,6 @@ describe.each([
   ["a browser instance", browserClient, true],
   ["the React Native client", nativeClient, false],
 ] as const)("hooks on %s", (_name, make, asksWithoutConsent) => {
-  it("useFlag moves fallback -> variant after personalization is granted and back after revoke", async () => {
-    const { client, asked } = await make();
-    const seen: string[] = [];
-    const root = await mount(client, createElement(FlagProbe, { seen, fallback: "control" }));
-    await tick();
-    // The flag document may be read before consent: a flag with purpose "necessary" needs none
-    // (AJ-67). This flag is a personalization one, so it still answers its fallback.
-    expect(seen.at(-1)).toBe("control");
-
-    await act(async () => void (await client.setConsent(["analytics", "personalization"])));
-    await tick();
-    expect(seen.at(-1)).toBe("b");
-    expect(asked("/v1/flags").length).toBeGreaterThan(0);
-
-    await act(async () => void (await client.setConsent(["analytics"])));
-    await tick();
-    expect(seen.at(-1)).toBe("control");
-    await act(async () => root.unmount());
-  });
-
   it("useRecommendations is [] with no request before consent, then the ranked items", async () => {
     const { client, asked } = await make();
     const seen: unknown[] = [];
@@ -157,12 +122,11 @@ describe.each([
     await act(async () => root.unmount());
   });
 
-  it("useConsent follows setConsent; useFlagValue and useProfile answer their fallbacks without consent", async () => {
+  it("useConsent follows setConsent; useProfile answers its fallback without consent", async () => {
     const { client } = await make();
     const seen: Record<string, unknown> = {};
     const root = await mount(client, createElement(ValuesProbe, { seen }));
     await tick();
-    expect(seen.value).toBe(5);
     expect(seen.profile).toEqual({});
     await act(async () => void (await client.setConsent(["analytics", "personalization"])));
     await tick();
@@ -207,15 +171,13 @@ describe("useScreenTracking", () => {
 describe("the web provider", () => {
   it("also takes a client, next to options and instance", async () => {
     const { client } = nativeClient();
-    const seen: string[] = [];
+    const seen: Record<string, unknown> = {};
     const div = document.createElement("div");
     const root = createRoot(div);
     await act(async () =>
-      root.render(
-        createElement(WebProvider, { client }, createElement(FlagProbe, { seen, fallback: "off" })),
-      ),
+      root.render(createElement(WebProvider, { client }, createElement(ValuesProbe, { seen }))),
     );
-    expect(seen.at(-1)).toBe("off");
+    expect(seen.profile).toEqual({});
     await act(async () => root.unmount());
   });
 });

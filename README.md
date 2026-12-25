@@ -11,7 +11,6 @@ npm install @bivrotha/sdk @bivrotha/react
 ```tsx
 import {
   BivrothaProvider,
-  useFlag,
   useProfile,
   useRecommendations,
   useTrack,
@@ -22,11 +21,10 @@ import {
 </BivrothaProvider>;
 
 function Checkout() {
-  const variant = useFlag("checkout"); // "control" until known
   const profile = useProfile(["affinity:*", "intent"]); // {} without personalization consent
   const items = useRecommendations({ candidateIds: skus, limit: 4 });
   const track = useTrack();
-  return <button onClick={() => track("checkout_started")}>{variant}</button>;
+  return <button onClick={() => track("checkout_started")}>Checkout</button>;
 }
 ```
 
@@ -34,7 +32,6 @@ function Checkout() {
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `BivrothaProvider`              | `options` (creates and destroys an instance), `instance` (one you created; the provider never destroys it) or `client`        |
 | `useBivrotha()`                 | the instance, or null before it exists                                                                                        |
-| `useFlag(key, fallback?)`       | variant string; updates live with `pollMs`                                                                                    |
 | `useProfile(patterns?)`         | profile features matching globs                                                                                               |
 | `useRecommendations(opts)`      | ranked `{ id, score }[]`                                                                                                      |
 | `useLookalike(ctx, opts)`       | lookalike answer for the current anonymous visitor (docs/lookalikes.md), null until loaded; `accountId` needs a visitor token |
@@ -52,7 +49,7 @@ npm install @bivrotha/react-native @bivrotha/react
 ```
 
 ```tsx
-import { BivrothaProvider, useFlag, useProfile, useRecommendations } from "@bivrotha/react/client";
+import { BivrothaProvider, useProfile, useRecommendations } from "@bivrotha/react/client";
 
 <BivrothaProvider client={bvr}>
   <App />
@@ -60,7 +57,7 @@ import { BivrothaProvider, useFlag, useProfile, useRecommendations } from "@bivr
 ```
 
 `bvr` is the `new Bivrotha(...)` client of `@bivrotha/react-native`; any other `BivrothaClient` works
-the same. The entry has the provider (`client`), `useBivrotha`, `useFlag`, `useFlagValue`,
+the same. The entry has the provider (`client`), `useBivrotha`,
 `useProfile`, `useRecommendations`, `useConsent`, `useTrack`, `useLookalike` and `useLookalikeScore`
 (the last two answer `null` for a client without a lookalike read). A root `client.js` shim serves
 Metro versions without package `exports` support. Web imports from `@bivrotha/react` are unchanged
@@ -91,7 +88,7 @@ track("purchse", {}); // compile error: unknown event
 The file merges your events into `Register` of `@bivrotha/sdk`, which `useTrack`, `useBivrotha`
 and the provider's instance read. `bivrotha generate` signs in with your `bivrotha login` profile,
 or with `BIVROTHA_TOKEN` and `BIVROTHA_ORG` (`npx bivrotha-events --api` is the older name of the
-same generator). `bivrotha generate flags` does the same for `useFlag` keys. To type one instance
+same generator). To type one instance
 only, create it with `createInstance<Events>()` and pass it as `instance`.
 
 The provider never destroys an instance you pass in.
@@ -101,13 +98,13 @@ The provider never destroys an instance you pass in.
 `consent` takes your consent management platform's (CMP) window global name, a CMP adapter from
 `@bivrotha/sdk/consent`, or your own `{ status(purpose), subscribe(fn) }` gate.
 `useConsent()` re-renders when the visitor's choice changes, so you can hide personalised UI until
-`personalization` is `"granted"`. Without it, `useFlag`, `useProfile` and `useRecommendations`
+`personalization` is `"granted"`. Without it, `useProfile` and `useRecommendations`
 return their fallbacks and fetch nothing.
 
 ## Testing
 
 Render under a provider with no `options` and no `instance`: every hook returns its fallback
-(`"control"`, `{}`, `[]`) and `useTrack()` is a no-op, so components render without network calls.
+(`{}`, `[]`) and `useTrack()` is a no-op, so components render without network calls.
 
 ## Links
 

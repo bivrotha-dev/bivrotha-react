@@ -2,6 +2,16 @@
 
 All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semver](https://semver.org/) (see STABILITY.md).
 
+## [Unreleased]
+
+### Removed
+
+- **Breaking.** Feature flags and experiments are gone: `useFlag`, `useFlagValue`, `useFlagResult`, `useFlagValueResult`, `BootstrapContext` and the `FlagsDocument` type.
+
+### Migration
+
+- Use a feature flag product (Lucida, or any OpenFeature provider) for flags and experiments.
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed

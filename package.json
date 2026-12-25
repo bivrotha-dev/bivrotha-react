@@ -1,7 +1,7 @@
 {
   "name": "@bivrotha/react",
   "version": "0.5.1",
-  "description": "React bindings for Bivrotha: hooks for flags, profile, recommendations and consent on the web (@bivrotha/sdk) and in React Native (@bivrotha/react-native)",
+  "description": "React bindings for Bivrotha: hooks for profile, recommendations and consent on the web (@bivrotha/sdk) and in React Native (@bivrotha/react-native)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bivrotha-dev/bivrotha-react.git"

@@ -10,7 +10,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Migration
 
-- Use a feature flag product (Lucida, or any OpenFeature provider) for flags and experiments.
+- Use a feature flag product (any OpenFeature provider, for example) for flags and experiments.
 
 ## [0.5.1] - 2026-12-23
 

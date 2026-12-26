@@ -4,7 +4,6 @@ import {
   type EventMap,
   type FeatureMap,
   type FullOptions,
-  type InAppMessage,
   type Instance,
   type LookalikeContext,
   type LookalikeOpts,
@@ -16,7 +15,6 @@ import {
   type RegisteredEvents,
 } from "@bivrotha/sdk";
 import {
-  messagesStore,
   preferencesStore,
   profileResultStore,
   type Result,
@@ -35,7 +33,6 @@ import {
 
 export type {
   FullOptions,
-  InAppMessage,
   Instance,
   RecItems,
   RemovedItem,
@@ -237,27 +234,6 @@ export function useRecommendationsResult(
     [],
     s.suspense,
   )[0];
-}
-
-/** In-app messages the visitor has not read, as `{ data, status, error }`, with `markRead` and `refresh`. */
-export function useMessages(o: { limit?: number } & SuspenseOption = {}): Result<InAppMessage[]> & {
-  markRead(ids: string[]): Promise<void>;
-  refresh(): Promise<void>;
-} {
-  const { suspense, ...rest } = o;
-  const [r, s] = useResultStore<InAppMessage[], ReturnType<typeof messagesStore>>(
-    "messages",
-    rest,
-    (i) => messagesStore(i, rest),
-    [],
-    suspense,
-  );
-  const none = Promise.resolve();
-  return {
-    ...r,
-    markRead: (ids) => s?.markRead(ids) ?? none,
-    refresh: () => s?.refresh() ?? none,
-  };
 }
 
 /** The visitor's stated preferences as `{ data, status, error }`; writes read again. */

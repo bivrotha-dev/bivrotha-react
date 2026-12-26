@@ -8,7 +8,6 @@ import {
   useConsent,
   useLookalike,
   useLookalikeScore,
-  useMessages,
   usePageView,
   usePreferences,
   useProfile,
@@ -159,24 +158,11 @@ describe("hooks", () => {
   });
 });
 
-type Msg = { id: string; title: string };
-
 function fakeResults(personalization = "granted") {
   const base = fake();
-  let unread: Msg[] = [
-    { id: "m1", title: "one" },
-    { id: "m2", title: "two" },
-  ];
   const i = {
     ...base,
     consent: () => ({ analytics: "granted", personalization }),
-    messages: {
-      list: vi.fn(async () => unread),
-      markRead: vi.fn(async (ids: string[]) => {
-        unread = unread.filter((m) => !ids.includes(m.id));
-        return ids.length;
-      }),
-    },
     preferences: {
       get: vi.fn(async () => ({ size: "M" })),
       set: vi.fn(async () => null),
@@ -205,22 +191,6 @@ describe("result hooks (DX-32)", () => {
     await render(provide(i, createElement(Probe)));
     expect(p).toMatchObject({ status: "ready", data: { "affinity:commerce.travel": 0.9 } });
     expect(rec).toMatchObject({ status: "ready", data: [{ id: "x", score: 1 }] });
-  });
-
-  it("useMessages().markRead writes then refreshes the list", async () => {
-    const i = fakeResults();
-    let m: ReturnType<typeof useMessages> | undefined;
-    // biome-ignore lint/correctness/noComponentHookFactories: test probe captures this test's locals
-    function Probe() {
-      m = useMessages({ limit: 10 });
-      return null;
-    }
-    await render(provide(i, createElement(Probe)));
-    expect(m?.data.map((x) => x.id)).toEqual(["m1", "m2"]);
-    await act(async () => m?.markRead(["m1"]));
-    expect(i.messages.markRead).toHaveBeenCalledWith(["m1"]);
-    expect(m?.data.map((x) => x.id)).toEqual(["m2"]);
-    expect(i.messages.list).toHaveBeenCalledTimes(2);
   });
 
   it("usePreferences reads, and a write reads again", async () => {
